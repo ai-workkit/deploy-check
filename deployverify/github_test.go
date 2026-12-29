@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bot-loop/deploy-check/ghapi"
+	"github.com/ai-workkit/deploy-check/ghapi"
 )
 
 func TestGitHubFiles(t *testing.T) {

@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bot-loop/deploy-check/internal/neutral/neutraltest"
+	"github.com/ai-workkit/deploy-check/internal/neutral/neutraltest"
 )
 
 func env(mutation string) func(string) string {

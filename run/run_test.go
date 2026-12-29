@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bot-loop/deploy-check/internal/neutral/neutraltest"
+	"github.com/ai-workkit/deploy-check/internal/neutral/neutraltest"
 )
 
 // fakeHurl은 버전을 답하고, 실행 때는 $report에 보고 폴더를 담아 body를 실행하는 셸 스크립트다.

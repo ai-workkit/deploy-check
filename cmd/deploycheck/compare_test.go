@@ -15,8 +15,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/bot-loop/deploy-check/compare"
-	"github.com/bot-loop/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/compare"
+	"github.com/ai-workkit/deploy-check/run"
 )
 
 func compareServer(t *testing.T, sent *atomic.Int64, body string) string {

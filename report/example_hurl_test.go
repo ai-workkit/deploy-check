@@ -14,14 +14,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bot-loop/deploy-check/compare"
-	"github.com/bot-loop/deploy-check/demo"
-	"github.com/bot-loop/deploy-check/ghapi"
-	"github.com/bot-loop/deploy-check/merged"
-	"github.com/bot-loop/deploy-check/notes"
-	"github.com/bot-loop/deploy-check/report"
-	"github.com/bot-loop/deploy-check/run"
-	"github.com/bot-loop/deploy-check/suspects"
+	"github.com/ai-workkit/deploy-check/compare"
+	"github.com/ai-workkit/deploy-check/demo"
+	"github.com/ai-workkit/deploy-check/ghapi"
+	"github.com/ai-workkit/deploy-check/merged"
+	"github.com/ai-workkit/deploy-check/notes"
+	"github.com/ai-workkit/deploy-check/report"
+	"github.com/ai-workkit/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/suspects"
 )
 
 func demoURL(t *testing.T, version string, m demo.Mutation) string {

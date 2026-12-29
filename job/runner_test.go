@@ -24,7 +24,7 @@ import (
 	"k8s.io/client-go/rest"
 	k8stesting "k8s.io/client-go/testing"
 
-	"github.com/bot-loop/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/run"
 )
 
 // api는 Job 하나를 다루는 가짜 API 서버다. 로그 해석을 실제 클라이언트로 확인한다.

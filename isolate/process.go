@@ -16,7 +16,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/bot-loop/deploy-check/internal/neutral"
+	"github.com/ai-workkit/deploy-check/internal/neutral"
 )
 
 // maxLine은 주소를 알리는 첫 줄의 상한이다.

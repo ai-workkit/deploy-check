@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bot-loop/deploy-check/demo"
+	"github.com/ai-workkit/deploy-check/demo"
 )
 
 // runSuite는 PATH의 Hurl로 testdata/suite/<name>을 target에 실행한다.

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bot-loop/deploy-check/suite"
+	"github.com/ai-workkit/deploy-check/suite"
 )
 
 // files는 파일마다 요청이 requests개 적힌 기대값 목록이다.

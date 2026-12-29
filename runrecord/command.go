@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bot-loop/bot-record/record"
-	"github.com/bot-loop/deploy-check/run"
+	"github.com/ai-workkit/bot-record/record"
+	"github.com/ai-workkit/deploy-check/run"
 )
 
 var commandKinds = []string{"compare", "suspects", "notes", "summary"}

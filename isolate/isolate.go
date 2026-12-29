@@ -11,9 +11,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/bot-loop/deploy-check/run"
-	"github.com/bot-loop/deploy-check/rundb"
-	"github.com/bot-loop/deploy-check/runid"
+	"github.com/ai-workkit/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/rundb"
+	"github.com/ai-workkit/deploy-check/runid"
 )
 
 // MaxTimeout은 Hurl 실행 상한의 최댓값이다. db-sweep의 나이 하한(1시간)보다 짧아야 한다.

@@ -19,12 +19,12 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes/scheme"
 
-	"github.com/bot-loop/deploy-check/deployverify"
-	"github.com/bot-loop/deploy-check/job"
-	"github.com/bot-loop/deploy-check/run"
-	"github.com/bot-loop/deploy-check/runid"
-	"github.com/bot-loop/deploy-check/runrecord"
-	"github.com/bot-loop/deploy-check/suspects"
+	"github.com/ai-workkit/deploy-check/deployverify"
+	"github.com/ai-workkit/deploy-check/job"
+	"github.com/ai-workkit/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/runid"
+	"github.com/ai-workkit/deploy-check/runrecord"
+	"github.com/ai-workkit/deploy-check/suspects"
 )
 
 type handleEnv struct {

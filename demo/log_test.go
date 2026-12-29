@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bot-loop/deploy-check/internal/neutral/neutraltest"
+	"github.com/ai-workkit/deploy-check/internal/neutral/neutraltest"
 )
 
 // logged는 요청을 보내고 늘어난 로그의 종류를 돌려준다.

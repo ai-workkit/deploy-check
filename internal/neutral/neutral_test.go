@@ -6,8 +6,8 @@ import (
 	"io"
 	"testing"
 
-	"github.com/bot-loop/deploy-check/internal/neutral"
-	"github.com/bot-loop/deploy-check/internal/neutral/neutraltest"
+	"github.com/ai-workkit/deploy-check/internal/neutral"
+	"github.com/ai-workkit/deploy-check/internal/neutral/neutraltest"
 )
 
 func TestText(t *testing.T) {

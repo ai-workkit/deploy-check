@@ -5,9 +5,9 @@ import (
 	"cmp"
 	"slices"
 
-	"github.com/bot-loop/deploy-check/merged"
-	"github.com/bot-loop/deploy-check/run"
-	"github.com/bot-loop/deploy-check/summary"
+	"github.com/ai-workkit/deploy-check/merged"
+	"github.com/ai-workkit/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/summary"
 )
 
 const (

@@ -8,8 +8,8 @@ import (
 	"os"
 	"regexp"
 
-	"github.com/bot-loop/deploy-check/guard"
-	"github.com/bot-loop/deploy-check/internal/neutral"
+	"github.com/ai-workkit/deploy-check/guard"
+	"github.com/ai-workkit/deploy-check/internal/neutral"
 )
 
 var (

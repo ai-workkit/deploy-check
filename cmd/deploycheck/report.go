@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"io"
 
-	deployreport "github.com/bot-loop/deploy-check/report"
-	"github.com/bot-loop/deploy-check/run"
+	deployreport "github.com/ai-workkit/deploy-check/report"
+	"github.com/ai-workkit/deploy-check/run"
 )
 
 const reportFile = "report.json"

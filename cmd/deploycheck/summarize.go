@@ -11,12 +11,12 @@ import (
 	"slices"
 	"time"
 
-	"github.com/bot-loop/bot-record/record"
-	"github.com/bot-loop/deploy-check/merged"
-	"github.com/bot-loop/deploy-check/notes"
-	"github.com/bot-loop/deploy-check/run"
-	"github.com/bot-loop/deploy-check/runrecord"
-	"github.com/bot-loop/deploy-check/summary"
+	"github.com/ai-workkit/bot-record/record"
+	"github.com/ai-workkit/deploy-check/merged"
+	"github.com/ai-workkit/deploy-check/notes"
+	"github.com/ai-workkit/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/runrecord"
+	"github.com/ai-workkit/deploy-check/summary"
 )
 
 // summarizeCommand는 모델을 부르지 않는다. 요청 파일을 쓰거나, 모델이 돌려준 응답 파일을 검사해 노트에 넣는다.

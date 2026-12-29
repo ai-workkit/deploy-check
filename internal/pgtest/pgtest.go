@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/bot-loop/deploy-check/demo/pgstore"
+	"github.com/ai-workkit/deploy-check/demo/pgstore"
 )
 
 // Template은 준비한 템플릿 DB의 이름이다.

@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bot-loop/deploy-check/internal/neutral"
+	"github.com/ai-workkit/deploy-check/internal/neutral"
 )
 
 // LogKind는 데모 서비스가 쓰는 로그의 종류다.

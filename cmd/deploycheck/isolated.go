@@ -9,9 +9,9 @@ import (
 	"slices"
 	"time"
 
-	"github.com/bot-loop/deploy-check/isolate"
-	"github.com/bot-loop/deploy-check/run"
-	"github.com/bot-loop/deploy-check/runrecord"
+	"github.com/ai-workkit/deploy-check/isolate"
+	"github.com/ai-workkit/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/runrecord"
 )
 
 const (

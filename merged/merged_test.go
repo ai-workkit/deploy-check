@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bot-loop/deploy-check/ghapi"
+	"github.com/ai-workkit/deploy-check/ghapi"
 )
 
 // fake는 compare, 커밋의 PR, PR, PR 파일 API를 흉내 낸다.

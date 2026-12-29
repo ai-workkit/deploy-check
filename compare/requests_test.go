@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bot-loop/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/run"
 )
 
 const head = "schema_version: 1\nservice: demo\nrequests:\n"

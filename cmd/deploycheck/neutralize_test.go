@@ -16,12 +16,12 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	"github.com/bot-loop/deploy-check/deployverify"
-	"github.com/bot-loop/deploy-check/internal/neutral/neutraltest"
-	"github.com/bot-loop/deploy-check/isolate"
-	"github.com/bot-loop/deploy-check/run"
-	"github.com/bot-loop/deploy-check/runid"
-	"github.com/bot-loop/deploy-check/suspects"
+	"github.com/ai-workkit/deploy-check/deployverify"
+	"github.com/ai-workkit/deploy-check/internal/neutral/neutraltest"
+	"github.com/ai-workkit/deploy-check/isolate"
+	"github.com/ai-workkit/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/runid"
+	"github.com/ai-workkit/deploy-check/suspects"
 )
 
 const commandText = neutraltest.CommandText

@@ -11,9 +11,9 @@ import (
 	batchv1 "k8s.io/api/batch/v1"
 	"k8s.io/apimachinery/pkg/util/validation"
 
-	"github.com/bot-loop/deploy-check/deploy"
-	"github.com/bot-loop/deploy-check/run"
-	"github.com/bot-loop/deploy-check/runid"
+	"github.com/ai-workkit/deploy-check/deploy"
+	"github.com/ai-workkit/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/runid"
 )
 
 // Config는 확인 Job 하나의 입력이다.

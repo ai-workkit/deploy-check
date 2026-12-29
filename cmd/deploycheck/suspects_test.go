@@ -12,9 +12,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bot-loop/deploy-check/run"
-	"github.com/bot-loop/deploy-check/runrecord"
-	"github.com/bot-loop/deploy-check/suspects"
+	"github.com/ai-workkit/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/runrecord"
+	"github.com/ai-workkit/deploy-check/suspects"
 )
 
 // suspectAPI는 v1...v2에 PR #12(작성자 봇, 병합 login-merger)와 #9(작성자 login-author)가 있는 저장소다.

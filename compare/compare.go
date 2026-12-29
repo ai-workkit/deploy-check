@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bot-loop/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/run"
 )
 
 const (

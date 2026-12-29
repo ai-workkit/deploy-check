@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/bot-loop/deploy-check/runid"
+	"github.com/ai-workkit/deploy-check/runid"
 )
 
 // Verdict는 실행이나 파일 하나의 판정이다.

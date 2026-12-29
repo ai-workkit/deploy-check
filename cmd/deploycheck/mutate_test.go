@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bot-loop/deploy-check/demo"
-	"github.com/bot-loop/deploy-check/mutate"
-	"github.com/bot-loop/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/demo"
+	"github.com/ai-workkit/deploy-check/mutate"
+	"github.com/ai-workkit/deploy-check/run"
 )
 
 // verdicts는 돌연변이 없는 첫 실행과 마지막 실행은 통과시키고 n번째 실행만 nth를 돌려준다.

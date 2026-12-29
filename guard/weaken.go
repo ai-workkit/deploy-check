@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/bot-loop/deploy-check/suite"
+	"github.com/ai-workkit/deploy-check/suite"
 )
 
 // Weakening.Kind의 값.

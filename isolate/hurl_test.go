@@ -14,10 +14,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/bot-loop/deploy-check/internal/pgtest"
-	"github.com/bot-loop/deploy-check/run"
-	"github.com/bot-loop/deploy-check/rundb"
-	"github.com/bot-loop/deploy-check/runid"
+	"github.com/ai-workkit/deploy-check/internal/pgtest"
+	"github.com/ai-workkit/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/rundb"
+	"github.com/ai-workkit/deploy-check/runid"
 )
 
 const rounds = 20

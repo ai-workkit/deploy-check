@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bot-loop/deploy-check/merged"
-	"github.com/bot-loop/deploy-check/run"
-	"github.com/bot-loop/deploy-check/summary"
+	"github.com/ai-workkit/deploy-check/merged"
+	"github.com/ai-workkit/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/summary"
 )
 
 func markdown(t *testing.T, verdict run.Verdict, rng merged.Range) string {

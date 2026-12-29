@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/bot-loop/bot-record/record"
-	"github.com/bot-loop/deploy-check/run"
+	"github.com/ai-workkit/bot-record/record"
+	"github.com/ai-workkit/deploy-check/run"
 )
 
 // botID는 bot-runtime 봇 정의의 id다.
