@@ -12,8 +12,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bot-loop/deploy-check/notes"
-	"github.com/bot-loop/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/notes"
+	"github.com/ai-workkit/deploy-check/run"
 )
 
 type notesEnv struct {

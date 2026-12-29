@@ -8,7 +8,7 @@ import (
 
 	"k8s.io/client-go/rest"
 
-	"github.com/bot-loop/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/run"
 )
 
 const kubeconfig = `apiVersion: v1

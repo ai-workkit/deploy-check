@@ -17,7 +17,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
 
-	"github.com/bot-loop/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/run"
 )
 
 // ResultPrefix는 Job의 로그에서 결과를 싣는 줄의 머리다.

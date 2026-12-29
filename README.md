@@ -6,7 +6,7 @@
 - 이전 버전과 응답을 비교한다
 - 규칙으로 배포 노트를 만든다
 
-`bot-record` 2단계(배포 확인과 배포 노트)를 구현한다. 설계 원본은 `bot-loop/bot-record`의 `areas/02-deploy-check/README.md`.
+`bot-record` 2단계(배포 확인과 배포 노트)를 구현한다. 설계 원본은 `ai-workkit/bot-record`의 `areas/02-deploy-check/README.md`.
 
 ## 하는 일
 
@@ -340,7 +340,7 @@ deploycheck report [--out out] [--require-compare]
 
 ## 실행 기록
 
-`run`, `job`, `isolated`는 실행한 뒤 `<out>/spans.jsonl`에(`handle`은 `<out>/<service>/spans.jsonl`에) `record.Span`(`bot-record` v0.1.1) 한 줄을 덧붙임(권한 0600). 이 명령들은 OTLP로 보내지 않음
+`run`, `job`, `isolated`는 실행한 뒤 `<out>/spans.jsonl`에(`handle`은 `<out>/<service>/spans.jsonl`에) `record.Span`(`bot-record` e123192000be) 한 줄을 덧붙임(권한 0600). 이 명령들은 OTLP로 보내지 않음
 
 | 속성 | 값 |
 |---|---|
@@ -363,7 +363,7 @@ deploycheck report [--out out] [--require-compare]
 - 응답 값, 실패 문구, 대상 주소는 span에 넣지 않음
 - Job이 결과를 내기 전에 끝난 판정 불가(`job_*`, 그때의 `cancelled`)는 기대값을 알 수 없어 `bot.expected_source`와 `bot.rule_version`이 없음
 - 인자 오류처럼 실행 전에 거부한 호출은 span을 남기지 않음
-- 런타임 워커에서 실행하면 필수 속성 여섯 개와 `bot.latency_ms`는 `bot-runtime`이 채우고 OTLP로 보냄. 처리기는 `runrecord.Attributes`가 돌려주는 전용 속성만 넘기고, 검사 오류가 나면 실행을 실패로 끝냄. 처리기의 연결은 bot-loop/bot-runtime#38
+- 런타임 워커에서 실행하면 필수 속성 여섯 개와 `bot.latency_ms`는 `bot-runtime`이 채우고 OTLP로 보냄. 처리기는 `runrecord.Attributes`가 돌려주는 전용 속성만 넘기고, 검사 오류가 나면 실행을 실패로 끝냄. 처리기의 연결은 ai-workkit/bot-runtime#38
 - 런타임은 처리기가 `bot.execution_status`를 남기지 않으면 `success`로 채움. 판정 불가면 연결하는 쪽이 `undecidable`을 남겨야 함
 - `compare`의 span은 `bot.expected_source: previous_run`, `bot.rule_version`은 요청 파일의 SHA-256, `bot.deploy_check.kind: compare`이고 `difference_count`, `noise_count`를 더함. 로그를 비교하면 `log_missing_count`도 더함(종류 이름은 넣지 않음). `run_id`, `version_checked`, `cleanup`은 없음. 판정 불가의 `reason`은 첫 판정 불가 요청의 이유
 
@@ -406,7 +406,7 @@ go build -o "${TMPDIR:-/tmp}/deploycheck" ./cmd/deploycheck
 ## 다른 저장소와 연결
 
 - `bot-record`: 실행마다 `record.Span`(`bot.expected_source` 포함)을 남긴다
-- `bot-runtime`: 봇 정의 `bots/deploy-verify/bot.yaml`을 등록한다. `reconcile` 기대 목록은 런타임이 정의에서 만든다(bot-loop/bot-runtime#30)
+- `bot-runtime`: 봇 정의 `bots/deploy-verify/bot.yaml`을 등록한다. `reconcile` 기대 목록은 런타임이 정의에서 만든다(ai-workkit/bot-runtime#30)
 - `bot-approval`: promote 제안을 `record.ProposedAction`으로 넘긴다. 승인자 재확인, 커밋 SHA 고정, 만료는 게이트가, 1회 실행은 bot-guard가 맡는다
 - `bot-guard`: 승인된 promote를 실행하는 쪽. deploy-check는 promote 토큰을 갖지 않는다
 

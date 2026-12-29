@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bot-loop/deploy-check/demo"
-	"github.com/bot-loop/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/demo"
+	"github.com/ai-workkit/deploy-check/run"
 )
 
 var errRunner = errors.New("runner")

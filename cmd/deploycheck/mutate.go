@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/bot-loop/deploy-check/mutate"
-	"github.com/bot-loop/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/mutate"
+	"github.com/ai-workkit/deploy-check/run"
 )
 
 func mutateCommand(ctx context.Context, args []string, stdout, stderr io.Writer) int {

@@ -6,7 +6,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/bot-loop/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/run"
 )
 
 // testdata/suite/demo의 time.hurl에는 duration 단언이 없어 delay-time 하나만 놓친다.

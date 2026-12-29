@@ -15,8 +15,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bot-loop/deploy-check/report"
-	"github.com/bot-loop/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/report"
+	"github.com/ai-workkit/deploy-check/run"
 )
 
 const (

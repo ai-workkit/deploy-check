@@ -7,7 +7,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/bot-loop/deploy-check/ghapi"
+	"github.com/ai-workkit/deploy-check/ghapi"
 )
 
 // maxFile은 설정 파일 하나의 상한이다.

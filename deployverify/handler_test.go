@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bot-loop/deploy-check/ghapi"
-	"github.com/bot-loop/deploy-check/job"
-	"github.com/bot-loop/deploy-check/run"
-	"github.com/bot-loop/deploy-check/targets"
+	"github.com/ai-workkit/deploy-check/ghapi"
+	"github.com/ai-workkit/deploy-check/job"
+	"github.com/ai-workkit/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/targets"
 )
 
 const (

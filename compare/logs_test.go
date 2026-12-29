@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bot-loop/deploy-check/demo"
-	"github.com/bot-loop/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/demo"
+	"github.com/ai-workkit/deploy-check/run"
 )
 
 func line(kind string) string { return `{"event":"` + kind + `"}` + "\n" }

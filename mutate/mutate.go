@@ -9,8 +9,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/bot-loop/deploy-check/demo"
-	"github.com/bot-loop/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/demo"
+	"github.com/ai-workkit/deploy-check/run"
 )
 
 // Runner는 기대값 실행 한 번이다. 실제 측정에서는 run.Run이다.

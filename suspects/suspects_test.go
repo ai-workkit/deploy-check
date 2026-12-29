@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bot-loop/deploy-check/ghapi"
-	"github.com/bot-loop/deploy-check/merged"
-	"github.com/bot-loop/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/ghapi"
+	"github.com/ai-workkit/deploy-check/merged"
+	"github.com/ai-workkit/deploy-check/run"
 )
 
 var day = time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)

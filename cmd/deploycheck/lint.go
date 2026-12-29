@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/bot-loop/deploy-check/suite"
+	"github.com/ai-workkit/deploy-check/suite"
 )
 
 func lintCommand(_ context.Context, args []string, stdout, stderr io.Writer) int {

@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/bot-loop/deploy-check/run"
-	"github.com/bot-loop/deploy-check/targets"
+	"github.com/ai-workkit/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/targets"
 )
 
 // flagValue는 args에서 name 플래그의 마지막 값을 읽는다. 없으면 기본값이다.

@@ -1,9 +1,9 @@
-module github.com/bot-loop/deploy-check
+module github.com/ai-workkit/deploy-check
 
 go 1.27
 
 require (
-	github.com/bot-loop/bot-record v0.1.1
+	github.com/ai-workkit/bot-record v0.1.2-0.20261229172504-e123192000be
 	github.com/jackc/pgx/v5 v5.13.0
 	go.yaml.in/yaml/v4 v4.0.0
 	k8s.io/api v0.37.4

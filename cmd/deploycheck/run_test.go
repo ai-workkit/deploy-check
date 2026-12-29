@@ -12,8 +12,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/bot-loop/deploy-check/run"
-	"github.com/bot-loop/deploy-check/runrecord"
+	"github.com/ai-workkit/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/runrecord"
 )
 
 const passSuite = "../../run/testdata/suite/pass"

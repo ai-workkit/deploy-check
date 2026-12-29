@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bot-loop/deploy-check/internal/neutral/neutraltest"
-	"github.com/bot-loop/deploy-check/run"
-	"github.com/bot-loop/deploy-check/rundb"
-	"github.com/bot-loop/deploy-check/runid"
+	"github.com/ai-workkit/deploy-check/internal/neutral/neutraltest"
+	"github.com/ai-workkit/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/rundb"
+	"github.com/ai-workkit/deploy-check/runid"
 )
 
 // TestMain은 "fake-target <mode>"로 다시 실행되면 대상 프로그램 흉내를 낸다.

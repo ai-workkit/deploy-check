@@ -9,12 +9,12 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/bot-loop/deploy-check/deployverify"
-	"github.com/bot-loop/deploy-check/job"
-	"github.com/bot-loop/deploy-check/run"
-	"github.com/bot-loop/deploy-check/runrecord"
-	"github.com/bot-loop/deploy-check/suspects"
-	"github.com/bot-loop/deploy-check/targets"
+	"github.com/ai-workkit/deploy-check/deployverify"
+	"github.com/ai-workkit/deploy-check/job"
+	"github.com/ai-workkit/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/runrecord"
+	"github.com/ai-workkit/deploy-check/suspects"
+	"github.com/ai-workkit/deploy-check/targets"
 )
 
 // eventFile은 event_ref와 관계없이 기록해 둔 이벤트 파일을 읽는다.

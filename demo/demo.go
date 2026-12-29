@@ -13,7 +13,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/bot-loop/deploy-check/internal/neutral"
+	"github.com/ai-workkit/deploy-check/internal/neutral"
 )
 
 const (

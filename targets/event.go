@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/bot-loop/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/run"
 )
 
 // maxCommits는 push 이벤트의 commits에 실리는 상한이다. 이 수면 목록이 잘렸을 수 있다.

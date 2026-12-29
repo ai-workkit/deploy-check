@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/bot-loop/deploy-check/merged"
+	"github.com/ai-workkit/deploy-check/merged"
 )
 
 // titlePrefix는 Conventional Commits 1.0.0의 "<type>[(scope)][!]: "다.

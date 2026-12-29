@@ -14,8 +14,8 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
 
-	"github.com/bot-loop/deploy-check/run"
-	"github.com/bot-loop/deploy-check/runid"
+	"github.com/ai-workkit/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/runid"
 )
 
 func env(t *testing.T, name string) string {

@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bot-loop/deploy-check/run"
-	"github.com/bot-loop/deploy-check/runrecord"
+	"github.com/ai-workkit/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/runrecord"
 )
 
 // expectSpan은 runrecord가 실제로 남기는 기대값 확인 줄을 붙인다.

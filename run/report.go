@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/bot-loop/deploy-check/suite"
+	"github.com/ai-workkit/deploy-check/suite"
 )
 
 const maxReport = 32 << 20

@@ -11,10 +11,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bot-loop/deploy-check/isolate"
-	deployreport "github.com/bot-loop/deploy-check/report"
-	"github.com/bot-loop/deploy-check/run"
-	"github.com/bot-loop/deploy-check/suspects"
+	"github.com/ai-workkit/deploy-check/isolate"
+	deployreport "github.com/ai-workkit/deploy-check/report"
+	"github.com/ai-workkit/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/suspects"
 )
 
 var allOutputs = []string{

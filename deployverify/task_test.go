@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bot-loop/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/run"
 )
 
 func TestParseTask(t *testing.T) {

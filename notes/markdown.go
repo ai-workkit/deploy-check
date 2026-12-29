@@ -7,8 +7,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/bot-loop/deploy-check/run"
-	"github.com/bot-loop/deploy-check/summary"
+	"github.com/ai-workkit/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/summary"
 )
 
 const (

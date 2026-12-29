@@ -6,12 +6,12 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/bot-loop/deploy-check/ghapi"
-	"github.com/bot-loop/deploy-check/job"
-	"github.com/bot-loop/deploy-check/run"
-	"github.com/bot-loop/deploy-check/runid"
-	"github.com/bot-loop/deploy-check/suspects"
-	"github.com/bot-loop/deploy-check/targets"
+	"github.com/ai-workkit/deploy-check/ghapi"
+	"github.com/ai-workkit/deploy-check/job"
+	"github.com/ai-workkit/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/runid"
+	"github.com/ai-workkit/deploy-check/suspects"
+	"github.com/ai-workkit/deploy-check/targets"
 )
 
 // job 명령의 기본값과 같다.

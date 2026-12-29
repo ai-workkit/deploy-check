@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bot-loop/deploy-check/merged"
-	"github.com/bot-loop/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/merged"
+	"github.com/ai-workkit/deploy-check/run"
 )
 
 func result(verdict run.Verdict) run.Result {

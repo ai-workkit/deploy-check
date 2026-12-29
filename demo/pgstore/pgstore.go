@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/bot-loop/deploy-check/demo"
+	"github.com/ai-workkit/deploy-check/demo"
 )
 
 // Schema는 템플릿 DB에 적용하는 SQL이다.

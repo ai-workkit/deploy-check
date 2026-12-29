@@ -8,10 +8,10 @@ import (
 	"io"
 	"time"
 
-	"github.com/bot-loop/deploy-check/job"
-	"github.com/bot-loop/deploy-check/run"
-	"github.com/bot-loop/deploy-check/runid"
-	"github.com/bot-loop/deploy-check/runrecord"
+	"github.com/ai-workkit/deploy-check/job"
+	"github.com/ai-workkit/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/runid"
+	"github.com/ai-workkit/deploy-check/runrecord"
 )
 
 func jobCommand(ctx context.Context, args []string, stdout, stderr io.Writer) int {

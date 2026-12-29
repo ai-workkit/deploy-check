@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bot-loop/deploy-check/internal/neutral"
-	"github.com/bot-loop/deploy-check/runid"
-	"github.com/bot-loop/deploy-check/suite"
+	"github.com/ai-workkit/deploy-check/internal/neutral"
+	"github.com/ai-workkit/deploy-check/runid"
+	"github.com/ai-workkit/deploy-check/suite"
 )
 
 // HurlVersion은 판정하는 Hurl 버전이다. 보고서 형식이 버전에 묶여 있어 다른 버전은 판정하지 않는다.

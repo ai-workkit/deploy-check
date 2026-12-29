@@ -7,7 +7,7 @@ import (
 	"io"
 	"time"
 
-	"github.com/bot-loop/deploy-check/rundb"
+	"github.com/ai-workkit/deploy-check/rundb"
 )
 
 func dbSweepCommand(ctx context.Context, args []string, getenv func(string) string, stdout, stderr io.Writer) int {

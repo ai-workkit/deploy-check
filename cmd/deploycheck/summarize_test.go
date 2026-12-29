@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bot-loop/deploy-check/notes"
-	"github.com/bot-loop/deploy-check/run"
-	"github.com/bot-loop/deploy-check/summary"
+	"github.com/ai-workkit/deploy-check/notes"
+	"github.com/ai-workkit/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/summary"
 )
 
 const responses = "../../summary/testdata/response/"

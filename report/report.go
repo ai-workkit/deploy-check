@@ -12,10 +12,10 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/bot-loop/deploy-check/compare"
-	"github.com/bot-loop/deploy-check/notes"
-	"github.com/bot-loop/deploy-check/run"
-	"github.com/bot-loop/deploy-check/suspects"
+	"github.com/ai-workkit/deploy-check/compare"
+	"github.com/ai-workkit/deploy-check/notes"
+	"github.com/ai-workkit/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/suspects"
 )
 
 const (

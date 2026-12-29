@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bot-loop/deploy-check/internal/neutral/neutraltest"
+	"github.com/ai-workkit/deploy-check/internal/neutral/neutraltest"
 )
 
 type memoryStore struct {

@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/bot-loop/deploy-check/runid"
+	"github.com/ai-workkit/deploy-check/runid"
 )
 
 // Name은 dcrun_<UTC 시각 14자리>_<run_id> 모양의 DB 이름이다.

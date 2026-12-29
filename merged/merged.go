@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bot-loop/deploy-check/ghapi"
+	"github.com/ai-workkit/deploy-check/ghapi"
 )
 
 const (

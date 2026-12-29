@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/bot-loop/deploy-check/run"
-	"github.com/bot-loop/deploy-check/runrecord"
+	"github.com/ai-workkit/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/runrecord"
 )
 
 // botID는 bot-runtime 봇 정의의 id다.

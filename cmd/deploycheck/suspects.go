@@ -13,13 +13,13 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/bot-loop/bot-record/record"
-	"github.com/bot-loop/deploy-check/ghapi"
-	"github.com/bot-loop/deploy-check/merged"
-	"github.com/bot-loop/deploy-check/run"
-	"github.com/bot-loop/deploy-check/runrecord"
-	"github.com/bot-loop/deploy-check/suspects"
-	"github.com/bot-loop/deploy-check/targets"
+	"github.com/ai-workkit/bot-record/record"
+	"github.com/ai-workkit/deploy-check/ghapi"
+	"github.com/ai-workkit/deploy-check/merged"
+	"github.com/ai-workkit/deploy-check/run"
+	"github.com/ai-workkit/deploy-check/runrecord"
+	"github.com/ai-workkit/deploy-check/suspects"
+	"github.com/ai-workkit/deploy-check/targets"
 )
 
 const suspectsFile = "suspects.json"

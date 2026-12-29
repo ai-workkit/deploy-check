@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/bot-loop/deploy-check/runid"
+	"github.com/ai-workkit/deploy-check/runid"
 )
 
 const (

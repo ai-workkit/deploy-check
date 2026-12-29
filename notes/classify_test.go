@@ -3,7 +3,7 @@ package notes
 import (
 	"testing"
 
-	"github.com/bot-loop/deploy-check/merged"
+	"github.com/ai-workkit/deploy-check/merged"
 )
 
 func TestClassify(t *testing.T) {

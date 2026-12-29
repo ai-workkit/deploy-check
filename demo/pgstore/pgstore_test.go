@@ -9,11 +9,11 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/bot-loop/deploy-check/demo"
-	"github.com/bot-loop/deploy-check/demo/pgstore"
-	"github.com/bot-loop/deploy-check/internal/pgtest"
-	"github.com/bot-loop/deploy-check/rundb"
-	"github.com/bot-loop/deploy-check/runid"
+	"github.com/ai-workkit/deploy-check/demo"
+	"github.com/ai-workkit/deploy-check/demo/pgstore"
+	"github.com/ai-workkit/deploy-check/internal/pgtest"
+	"github.com/ai-workkit/deploy-check/rundb"
+	"github.com/ai-workkit/deploy-check/runid"
 )
 
 var server *pgtest.Server

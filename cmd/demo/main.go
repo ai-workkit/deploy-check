@@ -15,9 +15,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/bot-loop/deploy-check/demo"
-	"github.com/bot-loop/deploy-check/demo/pgstore"
-	"github.com/bot-loop/deploy-check/internal/neutral"
+	"github.com/ai-workkit/deploy-check/demo"
+	"github.com/ai-workkit/deploy-check/demo/pgstore"
+	"github.com/ai-workkit/deploy-check/internal/neutral"
 )
 
 const (
