@@ -465,7 +465,6 @@ go build -o "${TMPDIR:-/tmp}/deploycheck" ./cmd/deploycheck
 
 | 프로세스 | 모델 | 갖는 토큰 | 들어오는 신뢰할 수 없는 입력 |
 |---|---|---|---|
-| 웹훅 수신기 `deploycheck serve` | 없음 | 웹훅 서명 비밀값 | 웹훅 본문(서명 검증 뒤에도 값은 허용 목록으로 재검사) |
 | 실행기 `deploycheck run/job` | 없음 | 테스트 네임스페이스 한정 ServiceAccount(Job 생성·조회·삭제), GitHub 읽기 전용 토큰 | 대상 서비스 응답 |
 | 배포 노트 요약 | 있음 | 모델 API 키만 | PR 제목·본문(규칙 코드가 수집해 전달) |
 | promote | 없음 | 없음. `record.ProposedAction` → bot-approval 승인·서명 → bot-guard 실행기 | - |
