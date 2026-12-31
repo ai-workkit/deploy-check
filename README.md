@@ -58,6 +58,7 @@
 | `demo/` | 로컬 확인용 데모 서비스, 돌연변이 스위치, Postgres 주문 저장소(`demo/pgstore`) | 있음 |
 | `cmd/demo/` | 데모 서비스 실행 파일 | 있음 |
 | `deploy/` | Job·권한 매니페스트, 이미지, [kind 사용법](deploy/kind/README.md) | 있음 |
+| `local/` | 승인부터 승격까지의 로컬 확인. `local/e2e/`는 별도 Go 모듈이라 bot-approval이 이 저장소의 의존에 들어오지 않음 | 있음 |
 | `docs/` | 설계 메모, 측정 결과 | [v0.1 계약](docs/design/v0.1.md), [v0.2 계약](docs/design/v0.2.md), [DB 격리 측정](docs/measurements/db-isolation.md), [보고 형식](docs/report-format.md)과 [예시](docs/examples/report.json) |
 
 ## 기대값 형식
@@ -377,6 +378,35 @@ deploycheck propose --service <service:키> --check-run <check_run:키> --from-e
 | 3 | 전체 판정이 판정 불가라 제안을 만들지 않음 |
 | 4 | 제안이나 span을 저장하지 못함 |
 
+## 승인부터 승격까지
+
+```sh
+local/e2e.sh [bot-guard 폴더]
+```
+
+- 폴더를 주지 않으면 공개 저장소의 main을 임시 폴더에 받음. go, cargo, git 필요. Docker와 외부 계정은 쓰지 않고, 만든 파일은 끝나면 지움
+
+| 단계 | 쓰는 것 |
+|---|---|
+| 제안 | `deploycheck report`, `deploycheck propose` 실행 파일. 통과한 결과 파일은 손으로 씀 |
+| 승인, 서명 | bot-approval의 `approval`, `signature` 패키지(`local/e2e/go.mod`에 고정한 판), 임시 키, SQLite |
+| 승격 | `bot-guard exec run` 실행 파일의 `promote_deploy` |
+| 설정 저장소 | 테스트 안의 가짜 GitHub |
+
+| 경우 | 설정 저장소에 더해지는 커밋 |
+|---|---|
+| 서로 다른 두 사람이 승인 | 1. digest 한 줄만 바뀌고 제안 ID와 노트 해시가 남음 |
+| 같은 사람이 두 번 누름, 요청자가 누름 | 0. 승인 수에 넣지 않음 |
+| 승인이 끝난 뒤 다시 누름, 같은 승인 문서로 다시 실행 | 0 |
+| 한 사람이 승인하고 다른 사람이 거절 | 0 |
+| 승인이 끝나기 전이나 끝난 뒤에 설정 저장소가 바뀜 | 0 |
+
+거치지 않는 것
+
+- ontology의 제안 접수와 `approval-gate` 서버. 지금 main은 둘 다 `bound_sha`가 있는 제안을 거부함(ontology `bound_sha_unknown`, bot-approval `bound_sha_unsupported`). 그래서 제안 ID, 승인자 목록, 승인 시점의 커밋 조회는 테스트가 대신함
+- 역할(`release-approver`)로 승인자를 가리는 것, 근거 `check_run`의 통과 확인
+- 실제 GitHub와 실제 배포
+
 ## 실행 기록
 
 `run`, `job`, `isolated`는 실행한 뒤 `<out>/spans.jsonl`에(`handle`은 `<out>/<service>/spans.jsonl`에) `record.Span`(`bot-record` e123192000be) 한 줄을 덧붙임(권한 0600). 이 명령들은 OTLP로 보내지 않음
@@ -463,6 +493,8 @@ go test -race -tags integration ./rundb/... ./demo/...                  # Docker
 go test -race -v -tags 'hurl integration' -run TestHurlIsolation ./isolate/...   # Hurl 8.1.0과 Docker. CI `hurl` job도 실행
 go test -race -tags hurl ./run/... ./mutate/... ./report/...   # Hurl 8.1.0 필요. CI `hurl` job도 실행
 go test -race -v -tags kind ./job/...             # kind 클러스터 필요. CI `kind` job도 실행
+(cd local/e2e && go vet ./... && go test ./...)   # 실행 파일이 필요한 테스트는 건너뜀. CI `check` job도 실행
+local/e2e.sh                                      # cargo 필요. CI에서는 실행하지 않음
 ```
 
 ## 관련 PR과 알림 대상
@@ -585,7 +617,7 @@ deploycheck summarize --notes out/notes.json --response <응답 JSON> \
 - `deploycheck report`: 판정 합치기와 입력 거부는 단위 테스트로 확인함. 태그 `hurl` 테스트 `TestHurlExampleShape`가 Hurl 8.1.0, 데모 서비스 셋, 가짜 GitHub API로 만든 보고와 예시 JSON의 키와 타입을 대조함. 로그를 비교한 보고와 판정 불가 보고의 모양은 예시에 없음. 다음 단계 저장소가 이 형식을 읽는지는 읽는 쪽 코드가 없어 확인하지 않음
 - 상한 검사(#42): 요약 900KiB, 노트 링크 2,048바이트, 주문 수량 10,000, 생성 오류 뒤 Job 삭제는 단위 테스트로만 확인함. 실제 Actions 요약 표시와 실제 API 서버의 생성 시간 초과는 확인하지 않음. 생성 요청이 조회 뒤에 늦게 처리되면 Job이 남고 `activeDeadlineSeconds`와 TTL이 정리함
 - 로그 명령 무력화(#62): 임시 폴더 정리, 주문 저장소, 이벤트 로그, 데모 명령의 오류를 단위 테스트로 확인함. 실제 Actions 러너가 이 출력을 명령으로 읽지 않는지는 확인하지 않음. 신호 전송, 관리 접속 종료, 응답 쓰기의 오류는 운영체제 오류, 고정 문구, 소켓 주소만 담아 바꾸지 않음
-- `deploycheck propose`: 조건, 형식, 저장 실패는 손으로 쓴 결과 파일과 단위 테스트로 확인함. 실제 배포의 결과로 만들거나 ontology 제안 API에 넣어 보지 않음. bot-approval 승인에서 bot-guard 실행까지의 연결은 확인하지 않음(#15)
+- `deploycheck propose`: 조건, 형식, 저장 실패는 손으로 쓴 결과 파일과 단위 테스트로 확인함. 실제 배포의 결과로 만들거나 ontology 제안 API에 넣어 보지 않음. 승인에서 승격까지는 `local/e2e.sh`로 확인했고 ontology와 `approval-gate` 서버는 거치지 않음(「승인부터 승격까지」, #15)
 - 폴더 표의 `계획` 항목은 코드가 없어 검증을 돌리지 못함
 
 데모 서비스 실행. 돌연변이는 `DEMO_MUTATION`에 `<kind>-<case>` 이름 하나를 넣음. `--log <파일>`을 주면 JSON Lines 로그를 덧붙이고 `DEMO_DROP_LOG`의 종류(`items_listed`, `item_viewed`, `item_not_found`, `order_created`, `order_rejected`) 하나를 쓰지 않음. 모르는 이름이면 가능한 이름을 출력하고 종료함
