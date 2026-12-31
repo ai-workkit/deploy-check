@@ -103,11 +103,7 @@ func Run(ctx context.Context, c Config) (Report, error) {
 	}
 	runCtx, cancel := context.WithTimeout(ctx, c.Timeout)
 	defer cancel()
-	client := &http.Client{
-		// 프록시를 거치지 않고, 다른 곳의 응답을 대상의 응답으로 비교하지 않게 리다이렉트를 따라가지 않는다.
-		Transport:     &http.Transport{Proxy: nil, DisableKeepAlives: true},
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-	}
+	client := NewClient()
 
 	report := Report{
 		SchemaVersion:  1,
@@ -151,20 +147,12 @@ func Run(ctx context.Context, c Config) (Report, error) {
 				t.add(got[0], got[2], got[1])
 			}
 		}
-		s := t.summary()
-		res := RequestResult{
-			Name: req.Name, Method: req.Method, Path: req.Path,
-			Compared: s.compared, Noise: s.noise, Differences: s.differences,
-		}
-		res.Verdict, res.Reason = judge(failed, t, s)
+		res := result(req, t, failed)
 		// 상한이나 취소로 끊긴 요청은 대상의 오류와 구분한다.
 		if res.Reason == run.RequestError {
 			if reason := interrupted(ctx, runCtx); reason != "" {
-				res.Reason = reason
+				res.Reason, res.Cause = reason, ""
 			}
-		}
-		if res.Reason == run.RequestError {
-			res.Cause = causeOf(failed)
 		}
 		report.Requests = append(report.Requests, res)
 	}
@@ -206,6 +194,19 @@ func finish(report Report, logs *LogReport) Report {
 	report.Verdict, report.Reason = overall(verdicts)
 	report.FinishedAt = time.Now().UTC()
 	return report
+}
+
+// result는 요청 하나의 반복 결과에 판정을 붙인다. failed는 응답을 얻지 못한 이유다.
+func result(req Request, t *tally, failed error) RequestResult {
+	s := t.summary()
+	res := RequestResult{
+		Name: req.Name, Method: req.Method, Path: req.Path,
+		Compared: s.compared, Noise: s.noise, Differences: s.differences,
+	}
+	if res.Verdict, res.Reason = judge(failed, t, s); res.Reason == run.RequestError {
+		res.Cause = causeOf(failed)
+	}
+	return res
 }
 
 // judge는 위에서부터 먼저 맞는 규칙으로 요청의 판정을 정한다.

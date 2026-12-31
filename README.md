@@ -13,6 +13,7 @@
 - 기대값 디렉터리(`expect/`)의 Hurl 파일을 대상 주소에 실행하고 JSON 보고를 규칙으로 판정한다(통과 / 실패 / 판정 불가)
 - 기대값 경로는 사람만 바꾼다. CI가 기대값 변경 PR의 사람 승인 라벨을 검사한다
 - 같은 요청을 기존 버전 둘과 새 버전에 보낸다. 기존 버전끼리 다른 필드는 노이즈로 제외하고 새 버전에서만 달라진 응답과 새 버전에서만 빠진 로그 종류를 보고한다
+- 버리는 DB에서 새 버전이 값을 쓴 뒤 옛 버전으로 되돌려도 되는지 확인한다. 배포와 롤백은 실행하지 않는다
 - 테스트마다 논리 DB를 분리해 공유 DB가 만드는 거짓 실패(false failure)를 막는다
 - 설정 저장소 push의 `task.v1`을 처리해 일회용 Kubernetes Job으로 확인을 실행한다(로컬은 kind). 웹훅 수신과 서명 검증은 `bot-runtime` 관문이 맡는다
 - 두 버전 사이 머지된 PR로 규칙 기반 배포 노트를 만들고, 요약 문장은 PR 번호 근거가 있을 때만 싣는다
@@ -31,7 +32,7 @@
 |---|---|---|
 | `.github/workflows/ci.yml` | 이 저장소 CI | 있음 |
 | `.github/workflows/expect-guard.yml` | PR의 기대값 변경 승인 검사(job `기대값 승인`) | 있음 |
-| `cmd/deploycheck/` | 실행·비교·노트 CLI | `run`, `job`, `handle`, `isolated`, `compare`, `suspects`, `notes`, `summarize`, `report`, `propose`, `db-sweep`, `lint`, `expect-guard`, `mutate`만 있음 |
+| `cmd/deploycheck/` | 실행·비교·노트 CLI | `run`, `job`, `handle`, `isolated`, `compare`, `rollback-check`, `suspects`, `notes`, `summarize`, `report`, `propose`, `db-sweep`, `lint`, `expect-guard`, `mutate`만 있음 |
 | `runrecord/` | 실행 한 번의 `record.Span` 생성과 JSON Lines 저장 | 있음 |
 | `run/` | Hurl 실행, 보고 판정, 대상 버전 확인 | 있음 |
 | `runid/` | 실행 id | 있음 |
@@ -43,6 +44,7 @@
 | `suspects/` | 관련 PR 정렬, 알림 대상, 이전 통과 버전 | 있음 |
 | `rundb/` | 실행별 Postgres 논리 DB 생성, 삭제, 정리 | 있음 |
 | `isolate/` | DB 하나에 묶인 대상 프로그램의 확인 실행 | 있음 |
+| `rollback/` | 새 버전이 쓴 뒤 옛 버전으로 되돌려도 되는지 확인(Postgres만) | 있음 |
 | `internal/neutral/` | 출력의 CI 로그 명령 무력화(`neutraltest`는 테스트용 확인) | 있음 |
 | `internal/pgtest/` | 통합 테스트용 Postgres 컨테이너 | 있음 |
 | `suite/` | 기대값 디렉터리 읽기와 lint | 있음 |
@@ -59,7 +61,7 @@
 | `cmd/demo/` | 데모 서비스 실행 파일 | 있음 |
 | `deploy/` | Job·권한 매니페스트, 이미지, [kind 사용법](deploy/kind/README.md) | 있음 |
 | `local/` | 승인부터 승격까지의 로컬 확인. `local/e2e/`는 별도 Go 모듈이라 bot-approval이 이 저장소의 의존에 들어오지 않음 | 있음 |
-| `docs/` | 설계 메모, 측정 결과 | [v0.1 계약](docs/design/v0.1.md), [v0.2 계약](docs/design/v0.2.md), [DB 격리 측정](docs/measurements/db-isolation.md), [보고 형식](docs/report-format.md)과 [예시](docs/examples/report.json) |
+| `docs/` | 설계 메모, 측정 결과 | [v0.1 계약](docs/design/v0.1.md), [v0.2 계약](docs/design/v0.2.md), [DB 격리 측정](docs/measurements/db-isolation.md), [되돌리기 확인 측정](docs/measurements/rollback-check.md), [보고 형식](docs/report-format.md)과 [예시](docs/examples/report.json) |
 
 ## 기대값 형식
 
@@ -259,7 +261,7 @@ GRANT SELECT, INSERT ON orders TO dc_run;
 ALTER DATABASE demo_template WITH IS_TEMPLATE true ALLOW_CONNECTIONS false;
 ```
 
-데모 서비스는 `DATABASE_URL`이 있으면 주문을 저장하고 `GET /orders`를 제공함. 접속하지 못하면 종료 코드 1
+데모 서비스는 `DATABASE_URL`이 있으면 주문을 저장하고 `GET /orders`를 제공함. 접속하지 못하면 종료 코드 1. `status` 열이 없던 `schema.sql`로 만든 템플릿은 다시 만들어야 함
 
 ## 3자 응답 비교
 
@@ -332,6 +334,70 @@ deploycheck compare ... --primary-log <파일> --secondary-log <파일> --candid
 - 전체 판정은 응답과 로그를 합침. 하나라도 실패면 실패
 - 한계: 파일을 비우고 다시 쓰는 교체(copytruncate)는 시작 위치 앞 4KiB로 알아냄. 시작할 때 빈 파일이었거나 다시 쓴 내용의 그 구간이 바이트까지 같으면 알아내지 못하고, 교체 전에 쓰인 줄은 빠짐
 - 파일만 읽음. 클러스터에서는 로그 수집기가 버전별로 나눠 둔 파일을 씀
+
+## 되돌리기와 버전 섞임 확인
+
+새 버전이 값을 쓴 뒤 옛 버전으로 되돌려도 되는지 배포 전에 확인함. 실행별 DB와 이 기계에 띄운 두 프로그램만 쓰고, 배포나 롤백은 실행하지 않음
+
+```sh
+DEPLOYCHECK_DB_ADMIN_URL=postgres://dc_admin@<호스트>:<포트>/postgres \
+DEPLOYCHECK_DB_RUN_URL=postgres://dc_run@<호스트>:<포트>/postgres \
+deploycheck rollback-check --requests <파일> --db-template <DB> --stores postgres[,cache][,queue] \
+  --old-version <버전> --target-version <버전> [--migration <새 버전의 SQL 파일>]... \
+  --bot-version <버전> --trigger <human|schedule|interject|bot> --data-scope internal \
+  [--repeat 2] [--timeout 5m] [--out out] -- <옛 버전 프로그램> [인자...] -- <새 버전 프로그램> [인자...]
+```
+
+실행 순서. DB 하나에서 차례로 함
+
+1. `seed`: 옛 버전만 띄워 요청 목록을 `--repeat`번 보냄
+2. 옛 버전을 띄운 채 `--migration` 파일을 적은 순서로 적용함
+3. `mixed`: 새 버전을 함께 띄우고 요청마다 새 버전, 옛 버전 순서로 보냄
+4. `restore`: 둘을 끄고 옛 버전을 새로 띄워 같은 요청을 다시 보냄
+
+같은 순서를 이전 없이 옛 버전만으로 두 번 더 실행해 대조로 씀. 실행마다 DB를 새로 만들고 지움. 대조끼리 다른 필드는 잡음으로 뺌
+
+| 판정 | 조건 | 종료 코드 |
+|---|---|---|
+| 되돌려도 됨(`pass`) | 이전한 뒤의 옛 버전 응답이 모두 대조와 같고, 새 버전이 쓰기에 성공함 | 0 |
+| 되돌리면 깨짐(`fail`) | 이전한 뒤 옛 버전의 상태 코드가 달라짐, 스스로 끝남, 다시 뜨지 않음. 또는 같은 DB를 읽은 새 버전은 대조와 같게 답한 필드를 옛 버전만 다르게 답함 | 1 |
+| 확인 못 함(`undecidable`) | 그 밖의 차이(`data_changed`)와 실행하지 못한 경우. 이유는 [이유 코드 표](docs/report-format.md) | 3 |
+
+- 확인 못 함은 통과로 세지 않음. 깨진 증거가 하나라도 있으면 다른 확인을 못 했어도 `fail`
+- 새 버전의 응답은 상태 코드만 봄. 옛 버전이 처리하던 요청을 새 버전이 처리하지 못하면 `new_version_error`. 되돌리기의 실패가 아니라 확인할 새 값이 없다는 뜻
+- `--stores`에는 두 버전이 함께 쓰는 저장소를 모두 적음. 지금은 Postgres만 확인하므로 `cache`나 `queue`가 있으면 Postgres가 통과해도 `store_unsupported`. 적지 않은 저장소는 알아내지 못함
+- 요청 파일은 `compare`와 같은 형식이고 쓰기와 읽기가 하나씩은 있어야 함. 버리는 DB에만 보내므로 `--allow-writes`가 없음. 앞 응답의 값(만든 주문의 id 등)을 다음 요청에 넣지 못함
+- 프로그램의 조건, 환경 변수, 두 접속 URL의 규칙은 `isolated`와 같음. 두 프로그램이 함께 뜨므로 포트는 0으로 줌
+- 두 버전의 프로그램과 인자가 같으면 버전 이름도 같아야 함. 같은 버전끼리 돌려 요청 목록이 거짓 실패를 내지 않는지 먼저 볼 수 있음
+- 이전은 실행 계정(`dc_run`)으로 적용함. 관리 계정은 다른 DB를 지울 수 있어 PR의 SQL에 쓰지 않음. 파일 하나를 한 번에 보내므로 `CREATE INDEX CONCURRENTLY`처럼 트랜잭션 밖에서만 되는 문장은 파일에 혼자 있어야 함
+- goose, sql-migrate, dbmate의 되돌리는 SQL이 함께 든 파일은 거부함. 통째로 실행하면 이전이 취소된 DB를 확인하게 됨
+- 결과는 `<out>/rollback.json`(권한 0600). 시작할 때 이전 것을 지움. 응답 값이 들어가므로 고객 데이터가 든 템플릿은 쓰지 않음
+
+템플릿은 테이블 소유자가 실행 계정이어야 함. 역할은 「실행별 Postgres DB로 실행」과 같고 새 역할은 필요 없음
+
+```sql
+CREATE DATABASE rollback_template;
+-- rollback_template에 접속해
+GRANT CREATE ON SCHEMA public TO dc_run;
+SET ROLE dc_run;
+-- 옛 버전의 스키마를 적용한 뒤(데모는 demo/pgstore/schema.sql)
+RESET ROLE;
+-- 다른 DB에 접속해
+ALTER DATABASE rollback_template WITH IS_TEMPLATE true ALLOW_CONNECTIONS false;
+```
+
+데모 서비스의 `--release`는 답을 아는 버전 8개. DB 이전이 있으면 `demo/pgstore/releases/<이름>.sql`
+
+| 버전 | 바꾼 것 | 답 |
+|---|---|---|
+| `new-status` | 옛 버전이 모르는 주문 상태를 씀. 이전 파일 없음 | 되돌리면 깨짐 |
+| `rename-column` | 열 이름을 바꿈 | 되돌리면 깨짐 |
+| `unreadable-value` | 수량을 새 열에 쓰고 옛 열은 `NULL`로 둠 | 되돌리면 깨짐 |
+| `changed-unit` | 같은 열에 100배 한 값을 씀. 옛 버전은 오류 없이 틀린 값으로 답함 | 되돌리면 깨짐 |
+| `add-column` | 기본값이 있는 열을 더하고 새 값을 씀 | 되돌려도 됨 |
+| `expand-column` | 새 열을 더하고 두 열에 모두 씀 | 되돌려도 됨 |
+| `add-index` | 인덱스를 더함 | 되돌려도 됨 |
+| `add-table` | 테이블을 더하고 함께 씀 | 되돌려도 됨 |
 
 ## 보고 모음
 
@@ -435,6 +501,7 @@ local/e2e.sh [bot-guard 폴더]
 - 런타임 워커에서 실행하면 필수 속성 여섯 개와 `bot.latency_ms`는 `bot-runtime`이 채우고 OTLP로 보냄. 처리기는 `runrecord.Attributes`가 돌려주는 전용 속성만 넘기고, 검사 오류가 나면 실행을 실패로 끝냄. 처리기의 연결은 ai-workkit/bot-runtime#38
 - 런타임은 처리기가 `bot.execution_status`를 남기지 않으면 `success`로 채움. 판정 불가면 연결하는 쪽이 `undecidable`을 남겨야 함
 - `compare`의 span은 `bot.expected_source: previous_run`, `bot.rule_version`은 요청 파일의 SHA-256, `bot.deploy_check.kind: compare`이고 `difference_count`, `noise_count`를 더함. 로그를 비교하면 `log_missing_count`도 더함(종류 이름은 넣지 않음). `run_id`, `version_checked`, `cleanup`은 없음. 판정 불가의 `reason`은 첫 판정 불가 요청의 이유
+- `rollback-check`의 span은 `bot.expected_source: previous_run`, `bot.rule_version`은 요청 파일의 SHA-256, `bot.deploy_check.kind: rollback`이고 `old_version`, `migration_count`, `difference_count`(통과하지 못한 요청의 차이 수)를 더함. DB를 지우지 못했으면 `cleanup: failed`
 - `propose`의 span은 `bot.deploy_check.kind: proposal`이고 `bot.expected_source`와 `bot.rule_version`은 확인한 기대값의 것. `bot.deploy_check.proposed`는 제안을 만들었는지, 만들었으면 `bot.proposed_action`(`record.ProposedAction`)도 있음
 
 ## 거짓 통과율 측정
@@ -488,7 +555,7 @@ go vet -tags 'hurl integration' ./...
 go vet -tags kind ./...
 golangci-lint run --build-tags hurl,integration,kind ./...
 go test -race ./...
-go test -race -tags integration ./rundb/... ./demo/...                  # Docker 필요. CI `check` job도 실행
+go test -race -tags integration ./rundb/... ./demo/... ./rollback/...   # Docker 필요. CI `check` job도 실행
 go test -race -v -tags 'hurl integration' -run TestHurlIsolation ./isolate/...   # Hurl 8.1.0과 Docker. CI `hurl` job도 실행
 go test -race -tags hurl ./run/... ./mutate/... ./report/...   # Hurl 8.1.0 필요. CI `hurl` job도 실행
 go test -race -v -tags kind ./job/...             # kind 클러스터 필요. CI `kind` job도 실행
@@ -603,6 +670,9 @@ deploycheck summarize --notes out/notes.json --response <응답 JSON> \
 - `deploycheck handle`: 규칙, 추출, 처리기는 단위 테스트로, 명령은 가짜 GitHub·Kubernetes API 서버로 확인함. 실제 GitHub에는 파일 읽기(`version_unchanged`, `removed`, 읽지 못하는 저장소의 거부)만 확인함. 실제 설정 저장소 push에서 Job까지의 연결, 런타임이 보내는 `task.v1`의 모양, 커밋 2048개를 넘는 실제 이벤트는 확인하지 않음(bot-runtime#38)
 - `deploycheck compare`: `httptest` 서버 셋으로 잡음·차이 구분과 상태·필드 돌연변이 14개의 실패, `delay-time`의 통과를 확인함. `request_error`의 원인 가운데 30초 상한과 상대가 보낸 TLS 경고는 오류 값으로만 확인함. 실행 파일은 데모 서비스 셋(`field-items`)에 실행해 `/total` 누락을 확인함
 - `deploycheck compare`: 실제 서비스에서 반복 3회가 잡음을 모두 찾는지, 순서가 매번 다른 배열, 세 버전이 DB를 함께 쓸 때의 쓰기 영향, TLS 대상은 확인하지 않음. `localhost`, `127.0.0.1`, `::1` 외에 이름과 IP처럼 표기가 다른 같은 서버(`0.0.0.0`, `127.0.0.2`, 호스트 이름의 별칭 포함)는 주소 검사가 알아내지 못함. 버전 확인(`version_mismatch`)은 하지 않음
+- `deploycheck rollback-check`: 판정 규칙과 실패 처리는 가짜 대상 프로그램으로, 명령은 가짜 실행기로 확인함. 태그 `integration` 테스트가 Postgres 18.7과 데모 버전으로 결함 4개의 `fail`, 정상 변경 4개의 `pass`, 같은 버전끼리 11번의 거짓 실패 0을 확인함([측정](docs/measurements/rollback-check.md)). 명령을 실제 Postgres에 이어 실행해 보지는 않음
+- `deploycheck rollback-check`: 캐시와 큐, 공개 앱의 실제 버전 쌍, 두 버전의 동시 요청, 앱 계정의 권한이 테이블 소유자보다 좁은 환경은 확인하지 않음. 새 테이블에 `GRANT`를 빠뜨린 이전도 통과함. 프로그램이 알리는 버전과 `--old-version`, `--target-version`을 대조하지 않음
+- `deploycheck rollback-check`: 요청 목록이 읽지 않는 값은 알 수 없음. 옛 버전의 프로그램이 이전 뒤 첫 요청에서만 실패해도(준비된 문장의 결과 형식이 바뀐 경우 등) `fail`
 - 로그 종류 비교: `httptest`로 감싼 데모 서비스 셋에서 로그 5종을 하나씩 빼면 그 종류가 `missing`이고 같은 버전 셋은 차이 0건임을 확인함. 실행 파일 확인은 데모 서비스 셋(`DEMO_DROP_LOG=order_created`)에서 함
 - 로그 종류 비교: 실제 로그 수집기가 나눈 파일, `--log-settle`보다 늦게 쓰는 비동기 로그는 확인하지 않음. 비교 요청 외의 트래픽이나 주기 로그가 기존 둘에만 찍히면 `missing`이 됨. 새 버전에 보낸 요청이 연결 실패나 30초 상한으로 끝나 그 로그가 없어도 `missing`이 되고 전체 판정은 실패
 - `deploycheck suspects`의 대상: GitHub 로그인과 메신저 계정의 연결은 없음

@@ -88,8 +88,8 @@ func TestHurlIsolation(t *testing.T) {
 		shared := runner{
 			create:    func(context.Context, runid.ID) (rundb.Name, error) { return name, nil },
 			drop:      func(context.Context, rundb.Name) error { return nil },
-			startWait: startWait,
-			stopGrace: stopGrace,
+			startWait: StartWait,
+			stopGrace: StopGrace,
 		}
 		if pair(shared.run) > 0 {
 			sharedPairs++

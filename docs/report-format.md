@@ -16,6 +16,7 @@ deploycheck report [--out out] [--require-compare]
 | `compare.json` | `compare` | `compare` |
 | `suspects.json` | `suspects`, `handle` | `suspects` |
 | `notes.json`, `notes.md` | `notes`, `summarize` | `notes` |
+| `rollback.json` | `rollback-check` | 싣지 않음. 「되돌리기 확인」 |
 | `report.json` | `report` | |
 | `spans.jsonl` | `report`를 뺀 실행 명령 | 싣지 않음 |
 
@@ -91,7 +92,13 @@ deploycheck report [--out out] [--require-compare]
 | `ref_invalid` | 알림 대상 | 이전이나 새 버전이 커밋·태그 이름이 아님(다이제스트 등) |
 | `summary_empty` | 요약 | 근거가 있는 문장이 없음 |
 | `compare_missing` | 전체 판정 | 요구한 비교 결과가 없음 |
+| `migration_failed` | 되돌리기 | 새 버전의 DB 이전을 적용하지 못함 |
+| `new_version_error` | 되돌리기 | 옛 버전이 처리하던 요청을 새 버전이 처리하지 못함. 확인할 새 값이 없음 |
+| `no_new_data` | 되돌리기 | 새 버전이 성공한 쓰기 요청이 없음 |
+| `data_changed` | 되돌리기 | 옛 버전의 응답 값이 달라졌는데, 잘못 읽은 것인지 값이 바뀐 것인지 알 수 없음 |
+| `store_unsupported` | 되돌리기 | 서비스가 함께 쓰는 캐시나 큐를 확인하지 않음 |
 
+- 되돌리기의 이유는 `rollback.json`에만 있고 `report.json`에는 없음. 되돌리기에는 `db_create`, `target_start`, `request_error`, `baseline_unstable`, `response_limit`, `no_comparable`, `timeout`, `cancelled`도 나옴
 - 노트의 `range_not_ahead`, `range_limit`, `github_api`와 요약의 `summary_empty`는 `spans.jsonl`과 화면에만 남고 `report.json`에는 없음
 
 ### 종료 코드
@@ -219,3 +226,25 @@ deploycheck report [--out out] [--require-compare]
 - `expect.files[].failures[].message`, `expect.detail`, `compare`의 세 값에 대상 응답이 들어감. 공개 화면에 그대로 싣지 않음
 - `expect.target`은 내부 주소일 수 있음
 - `suspects`의 PR 제목과 로그인 이름은 바깥에서 온 문자열임. 화면에 넣는 쪽이 이스케이프함
+
+## 되돌리기 확인
+
+`rollback.json`은 `rollback-check`의 결과다. `report.json`에 싣지 않고 `propose`도 읽지 않는다.
+
+| 필드 | 타입 | 뜻 |
+|---|---|---|
+| `schema_version` | 정수 | 1 |
+| `service`, `old_version`, `target_version` | 문자열 | 대상과 두 버전. 호출한 쪽이 준 값 |
+| `requests_digest` | 문자열 | 요청 파일의 `sha256:<hex>` |
+| `migrations` | 배열 | 적용한 DB 이전 파일의 `path`, `digest` |
+| `repeat` | 정수 | 단계마다 요청 목록을 보낸 횟수 |
+| `started_at`, `finished_at` | RFC 3339 | 실행 시각 |
+| `verdict` | 문자열 | `pass`는 되돌려도 됨, `fail`은 되돌리면 깨짐, `undecidable`은 확인 못 함 |
+| `reason` | 문자열, 없으면 생략 | `undecidable`의 이유 |
+| `detail` | 문자열, 없으면 생략 | 실행이 중간에 멈춘 까닭 |
+| `stores` | 배열 | `--stores`에 적은 저장소별 `name`, `verdict`, `reason` |
+| `checks` | 배열 | 단계, 버전, 요청별 판정 |
+| `checks[].phase` | 문자열 | `seed`(이전하기 전), `mixed`(두 버전이 함께), `restore`(옛 버전만 다시 띄움) |
+| `checks[].version` | 문자열 | 응답한 버전. `old`, `new` |
+| `checks[]`의 나머지 | | 「3자 비교」의 `requests[]`와 같음. `primary`와 `secondary`는 옛 버전만 쓴 대조 실행, `candidate`는 새 버전을 섞은 실행 |
+| `cleanup_errors` | 문자열 배열, 없으면 생략 | 지우지 못한 DB |

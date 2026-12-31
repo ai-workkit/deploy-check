@@ -61,6 +61,12 @@ const (
 	RefInvalid      Reason = "ref_invalid"
 	SummaryEmpty    Reason = "summary_empty"
 	CompareMissing  Reason = "compare_missing"
+
+	MigrationFailed  Reason = "migration_failed"
+	NewVersionError  Reason = "new_version_error"
+	NoNewData        Reason = "no_new_data"
+	DataChanged      Reason = "data_changed"
+	StoreUnsupported Reason = "store_unsupported"
 )
 
 // Reasons는 이유 코드 전체다. docs/report-format.md의 표와 대조한다.
@@ -71,6 +77,7 @@ func Reasons() []Reason {
 		DBCreate, TargetStart, TargetExit, RequestError, BaselineNoisy, ResponseLimit, NoComparable,
 		LogEmpty, LogRotated, LogUnreadable, LogLimit, NoPreviousPass, RangeNotAhead, RangeLimit, GitHubAPI,
 		RefInvalid, SummaryEmpty, CompareMissing,
+		MigrationFailed, NewVersionError, NoNewData, DataChanged, StoreUnsupported,
 	}
 }
 

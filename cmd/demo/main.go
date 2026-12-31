@@ -53,6 +53,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 	addr := fs.String("addr", "", "listen address, 127.0.0.1:<port> or $POD_IP:<port> (required)")
 	version := fs.String("version", "", "value of the X-Demo-Version header (required)")
 	logPath := fs.String("log", "", "file to append JSON Lines event logs to")
+	releaseName := fs.String("release", pgstore.Base.Name, "order store release from demo/pgstore, needs DATABASE_URL")
 	if err := fs.Parse(args); err != nil {
 		return exitUsage
 	}
@@ -80,6 +81,14 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 		return fail(exitUsage, err)
 	}
 
+	release, err := pgstore.FindRelease(*releaseName)
+	if err != nil {
+		return fail(exitUsage, err)
+	}
+	if release.Name != pgstore.Base.Name && getenv("DATABASE_URL") == "" {
+		return fail(exitUsage, errors.New("--release needs DATABASE_URL"))
+	}
+
 	config := demo.Config{Version: *version, Mutation: mutation, DropLog: dropLog}
 	// listening을 알리기 전에 만들어 비교가 시작할 때 파일이 있게 한다.
 	if *logPath != "" {
@@ -98,7 +107,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 	if url := getenv("DATABASE_URL"); url != "" {
 		openCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 		defer cancel()
-		store, err := pgstore.Open(openCtx, url)
+		store, err := pgstore.OpenRelease(openCtx, url, release)
 		if err != nil {
 			return fail(exitServe, err)
 		}
