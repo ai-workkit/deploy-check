@@ -30,6 +30,7 @@
 | 경로 | 내용 | 상태 |
 |---|---|---|
 | `.github/workflows/ci.yml` | 이 저장소 CI | 있음 |
+| `.github/workflows/expect-guard.yml` | PR의 기대값 변경 승인 검사(job `기대값 승인`) | 있음 |
 | `cmd/deploycheck/` | 실행·비교·노트 CLI | `run`, `job`, `handle`, `isolated`, `compare`, `suspects`, `notes`, `summarize`, `report`, `db-sweep`, `lint`, `expect-guard`, `mutate`만 있음 |
 | `runrecord/` | 실행 한 번의 `record.Span` 생성과 JSON Lines 저장 | 있음 |
 | `run/` | Hurl 실행, 보고 판정, 대상 버전 확인 | 있음 |
@@ -90,7 +91,12 @@ go run ./cmd/deploycheck lint [--root expect]
 GITHUB_TOKEN=<읽기 토큰> deploycheck expect-guard --repo <소유자/저장소> --pr <번호> --head <커밋 40자> [--base HEAD] [--root expect] [--summary <파일>]
 ```
 
-PR 커밋을 받아 둔 git 저장소의 루트에서 실행함. CI 워크플로(`expect-guard.yml`)는 아직 없어 지금은 자동으로 검사하지 않음(#4)
+PR 커밋을 받아 둔 git 저장소의 루트에서 실행함
+
+- CI 워크플로 `expect-guard.yml`이 PR을 열거나 push하거나 라벨을 달고 뗄 때마다 실행함. job 이름은 `기대값 승인`
+- 검사 코드는 base 브랜치에서 checkout함. PR의 head는 커밋 객체만 받고 checkout하거나 실행하지 않음
+- 토큰 권한은 `contents: read`, `pull-requests: read`
+- `go run`으로 실행해 job의 종료 코드는 실패의 종류와 관계없이 1. 아래 표의 코드는 로그의 `exit status` 줄에서 확인함
 
 승인 절차
 
@@ -118,7 +124,7 @@ PR 커밋을 받아 둔 git 저장소의 루트에서 실행함. CI 워크플로
 - 약해진 단언 종류: `file_removed`, `request_removed`, `status_changed`, `status_widened`, `assert_removed`, `duration_relaxed`, `option_added`, `unreadable`. 표시만 하고 통과 여부는 라벨로 정함
 - 요청 본문·요청 헤더·`[Query]`·`[Captures]` 변경과 응답 줄의 HTTP 버전 삭제는 표시하지 않음
 - `--summary`는 900KiB까지 씀(Actions 요약 상한 1MiB). 바뀐 파일 표는 450KiB까지. 넘는 행은 수만 적고, 내용은 job 로그의 `changed:`, `weakened:` 줄에서 확인함
-- 브랜치 보호(필수 검사, Code Owners 리뷰)가 없으면 검사가 실패해도 병합할 수 있음
+- 브랜치 보호의 필수 검사에 `기대값 승인`이 없으면 검사가 실패해도 병합할 수 있음. Code Owners 리뷰 요구도 따로 켜야 함
 
 ## 실행과 판정
 
@@ -521,6 +527,7 @@ deploycheck summarize --notes out/notes.json --response <응답 JSON> \
 - `deploycheck lint`: 규칙마다 위반 예시와 통과 예시(`suite/testdata/`)로 확인함. 설계 문서의 `expect/demo` 초안은 로컬에서 lint를 통과하고 Hurl 8.1.0으로 데모 서비스에 실행해 통과함. 캡처가 `--variable base_url`을 덮어쓰는 동작도 Hurl 8.1.0으로 확인함
 - `deploycheck lint`: Hurl 문법 전체와 대조하지 않음. 허용 범위 밖의 올바른 Hurl 파일은 `syntax` 위반이 됨
 - `deploycheck expect-guard`: 승인 조건은 가짜 API로, API 응답 해석과 페이지 넘김은 `httptest`로, 변경 읽기는 임시 git 저장소로 확인함. 실제 GitHub에서는 라벨이 없는 PR의 거부와 `expect/` 변경이 없는 PR의 통과만 로컬에서 확인함
+- `expect-guard.yml`: checkout 대상, 토큰 권한, 이벤트, 명령은 파일을 읽는 단위 테스트로 확인함. 같은 명령을 로컬의 main clone에서 실행해 기대값을 바꾼 PR의 거부와 바꾸지 않은 PR의 통과를 확인함
 - `deploycheck expect-guard`: 실제 라벨을 단 PR의 승인, 워크플로 `GITHUB_TOKEN`의 활동 API 읽기, 포크 PR은 확인하지 않음
 - 실행 기록: 가짜 Hurl 테스트로 저장 순서와 실패를 확인함. Hurl 8.1.0(macOS arm64)으로 데모 서비스에 부록 기대값 초안을 실행해 통과(`success`)와 연결 거부(`undecidable`)의 span 두 줄을 확인함. span 생성·검사 실패(종료 코드 4)는 단위 테스트로만 확인함. 명령에서 만드는 입력이 없음
 - `deploycheck mutate`: 종료 코드와 집계는 가짜 `Runner`로 확인함. 태그 `hurl` 테스트 `TestHurlMeasure`가 Hurl 8.1.0으로 21개를 실행해 잡은 수 20, 놓친 수 1(`delay-time`, 테스트용 세트가 일부러 놓침)을 확인함. 승인된 `expect/demo`의 거짓 통과율은 아직 재지 않음(#6, #7)
