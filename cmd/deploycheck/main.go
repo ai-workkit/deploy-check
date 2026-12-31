@@ -38,6 +38,11 @@ const usage = `usage: deploycheck run --suite expect/<service> --target <url> --
                        [--repeat 3] [--timeout 5m] [--allow-writes] [--out out]
                        [--primary-log <file> --secondary-log <file> --candidate-log <file>
                        [--log-field event] [--log-settle 2s]]
+       deploycheck rollback-check --requests <file> --db-template <database> --stores postgres[,cache][,queue]
+                       --old-version <version> --target-version <version> --bot-version <version>
+                       --trigger <human|schedule|interject|bot> --data-scope internal
+                       [--migration <file.sql>]... [--repeat 2] [--timeout 5m] [--out out]
+                       -- <old program> [args...] -- <new program> [args...]
        deploycheck suspects --result <result.json> --repo <owner/name> --bot-version <version>
                        --trigger <human|schedule|interject|bot> --data-scope internal
                        [--from <ref>] [--to <ref>] [--spans <out>/spans.jsonl] [--rules <file>] [--out out]
@@ -77,6 +82,8 @@ func dispatch(ctx context.Context, args []string, stdout, stderr io.Writer) int 
 			return isolatedCommand(ctx, args[1:], os.Getenv, stdout, stderr)
 		case "compare":
 			return compareCommand(ctx, args[1:], stdout, stderr)
+		case "rollback-check":
+			return rollbackCheckCommand(ctx, args[1:], os.Getenv, stdout, stderr)
 		case "suspects":
 			return suspectsCommand(ctx, args[1:], os.Getenv, stdout, stderr)
 		case "notes":

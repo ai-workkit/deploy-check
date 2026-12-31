@@ -19,11 +19,12 @@ import (
 // MaxTimeout은 Hurl 실행 상한의 최댓값이다. db-sweep의 나이 하한(1시간)보다 짧아야 한다.
 const MaxTimeout = 30 * time.Minute
 
+// 대상 프로그램과 실행별 DB의 시간 상한.
 const (
-	startWait = 30 * time.Second
-	stopGrace = 5 * time.Second
-	// dropLimit은 rundb.Drop의 3번 시도를 모두 담는다.
-	dropLimit = 40 * time.Second
+	StartWait = 30 * time.Second // 주소를 알릴 때까지
+	StopGrace = 5 * time.Second  // SIGTERM 뒤 강제로 끝낼 때까지
+	// DropLimit은 rundb.Drop의 3번 시도를 모두 담는다.
+	DropLimit = 40 * time.Second
 )
 
 // Config는 격리 실행 한 번의 입력이다.
@@ -59,8 +60,8 @@ func Run(ctx context.Context, c Config) (res run.Result, err error) {
 		drop: func(ctx context.Context, n rundb.Name) error {
 			return admin.Drop(ctx, n)
 		},
-		startWait: startWait,
-		stopGrace: stopGrace,
+		startWait: StartWait,
+		stopGrace: StopGrace,
 	}
 	return r.run(ctx, c)
 }
@@ -74,29 +75,8 @@ type runner struct {
 
 // check는 DB에 접속하기 전에 입력을 검사한다.
 func check(c Config) error {
-	input := func(format string, args ...any) error {
-		return fmt.Errorf("%w: "+format, append([]any{run.ErrInput}, args...)...)
-	}
-	if c.AdminURL == "" || c.RunURL == "" {
-		return input("관리 접속 URL과 실행 접속 URL이 모두 필요함")
-	}
-	// 파싱 오류 원문에는 접속 정보가 있을 수 있어 싣지 않는다.
-	admin, err := pgx.ParseConfig(c.AdminURL)
-	if err != nil {
-		return input("관리 접속 URL을 해석하지 못함")
-	}
-	if _, err := rundb.RunURL(c.RunURL, ""); err != nil {
-		return input("%w", err)
-	}
-	runner, err := pgx.ParseConfig(c.RunURL)
-	if err != nil {
-		return input("실행 접속 URL을 해석하지 못함")
-	}
-	if admin.User == runner.User {
-		return input("관리 계정과 실행 계정이 같음")
-	}
-	if err := rundb.CheckTemplate(c.Template); err != nil {
-		return input("%w", err)
+	if err := CheckDatabase(c.AdminURL, c.RunURL, c.Template); err != nil {
+		return err
 	}
 	if c.Program == "" {
 		return input("실행할 프로그램이 없음")
@@ -106,6 +86,36 @@ func check(c Config) error {
 	}
 	if c.Run.Timeout <= 0 || c.Run.Timeout > MaxTimeout {
 		return input("timeout은 0보다 크고 %s 이하여야 함", MaxTimeout)
+	}
+	return nil
+}
+
+func input(format string, args ...any) error {
+	return fmt.Errorf("%w: "+format, append([]any{run.ErrInput}, args...)...)
+}
+
+// CheckDatabase는 접속하지 않고 두 접속 URL과 템플릿 이름을 검사한다. 오류는 run.ErrInput으로 감싼다.
+func CheckDatabase(adminURL, runURL, template string) error {
+	if adminURL == "" || runURL == "" {
+		return input("관리 접속 URL과 실행 접속 URL이 모두 필요함")
+	}
+	// 파싱 오류 원문에는 접속 정보가 있을 수 있어 싣지 않는다.
+	admin, err := pgx.ParseConfig(adminURL)
+	if err != nil {
+		return input("관리 접속 URL을 해석하지 못함")
+	}
+	if _, err := rundb.RunURL(runURL, ""); err != nil {
+		return input("%w", err)
+	}
+	runner, err := pgx.ParseConfig(runURL)
+	if err != nil {
+		return input("실행 접속 URL을 해석하지 못함")
+	}
+	if admin.User == runner.User {
+		return input("관리 계정과 실행 계정이 같음")
+	}
+	if err := rundb.CheckTemplate(template); err != nil {
+		return input("%w", err)
 	}
 	return nil
 }
@@ -148,7 +158,7 @@ func (r runner) run(ctx context.Context, c Config) (res run.Result, err error) {
 	}
 	// 확인 결과나 취소와 무관하게 지운다. 삭제 실패는 대상에 대한 판정을 바꾸지 않는다.
 	defer func() {
-		dropCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), dropLimit)
+		dropCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), DropLimit)
 		defer cancel()
 		if dropErr := r.drop(dropCtx, name); dropErr != nil {
 			res.CleanupError = fmt.Sprintf("DB %s 삭제 실패: %v", name, dropErr)
@@ -162,13 +172,13 @@ func (r runner) run(ctx context.Context, c Config) (res run.Result, err error) {
 	if err != nil {
 		return undecidable(run.TargetStart, err)
 	}
-	p, err := start(c.Program, c.Args, url)
+	p, err := Start(c.Program, c.Args, url)
 	if err != nil {
 		return undecidable(run.TargetStart, err)
 	}
 	// defer는 거꾸로 실행되므로 프로그램을 먼저 끝내고 DB를 지운다.
-	defer p.stop(r.stopGrace)
-	addr, err := p.address(ctx, r.startWait)
+	defer p.Stop(r.stopGrace)
+	addr, err := p.Address(ctx, r.startWait)
 	if err != nil {
 		return undecidable(run.TargetStart, err)
 	}

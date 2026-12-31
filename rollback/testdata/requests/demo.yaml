@@ -1,0 +1,8 @@
+schema_version: 1
+service: demo
+requests:
+  - name: order
+    method: POST
+    path: /orders
+    json: {item_id: 1, quantity: 2}
+  - {name: orders, method: GET, path: /orders}

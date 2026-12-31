@@ -22,8 +22,8 @@ import (
 // maxLine은 주소를 알리는 첫 줄의 상한이다.
 const maxLine = 1 << 10
 
-// process는 띄운 대상 프로그램이다.
-type process struct {
+// Process는 띄운 대상 프로그램이다.
+type Process struct {
 	cmd    *exec.Cmd
 	home   string
 	out    *os.File
@@ -31,9 +31,9 @@ type process struct {
 	exited chan struct{} // 프로세스가 끝나면 닫힘
 }
 
-// start는 셸 없이 프로그램을 띄운다. 관리 접속 정보가 넘어가지 않게 환경 변수는 네 개만 준다.
+// Start는 셸 없이 프로그램을 띄운다. 관리 접속 정보가 넘어가지 않게 환경 변수는 네 개만 준다.
 // stderr에는 접속 정보가 섞일 수 있어 버린다.
-func start(program string, args []string, databaseURL string) (_ *process, err error) {
+func Start(program string, args []string, databaseURL string) (_ *Process, err error) {
 	home, err := os.MkdirTemp("", "deploycheck-home-*")
 	if err != nil {
 		return nil, err
@@ -62,7 +62,7 @@ func start(program string, args []string, databaseURL string) (_ *process, err e
 		}
 		return nil, errors.Join(err, out.Close())
 	}
-	p := &process{cmd: cmd, home: home, out: out, first: make(chan string, 1), exited: make(chan struct{})}
+	p := &Process{cmd: cmd, home: home, out: out, first: make(chan string, 1), exited: make(chan struct{})}
 	go p.read()
 	go func() {
 		// 종료 상태는 보지 않는다. 신호로 끝내는 것이 정상 경로다.
@@ -73,7 +73,7 @@ func start(program string, args []string, databaseURL string) (_ *process, err e
 }
 
 // read는 첫 줄을 넘기고 나머지를 버린다. 읽지 않으면 프로그램이 쓰다가 멈춘다.
-func (p *process) read() {
+func (p *Process) read() {
 	r := bufio.NewReaderSize(p.out, maxLine)
 	line, err := r.ReadSlice('\n')
 	if err != nil {
@@ -81,12 +81,12 @@ func (p *process) read() {
 	} else {
 		p.first <- strings.TrimSuffix(string(line), "\n")
 	}
-	// stop이 pipe를 닫으면 오류로 끝난다.
+	// Stop이 pipe를 닫으면 오류로 끝난다.
 	_, _ = io.Copy(io.Discard, r)
 }
 
-// address는 "listening <주소>" 첫 줄을 wait까지 기다린다. 주소는 loopback이어야 한다.
-func (p *process) address(ctx context.Context, wait time.Duration) (string, error) {
+// Address는 "listening <주소>" 첫 줄을 wait까지 기다린다. 주소는 loopback이어야 한다.
+func (p *Process) Address(ctx context.Context, wait time.Duration) (string, error) {
 	var line string
 	select {
 	case line = <-p.first:
@@ -106,7 +106,10 @@ func (p *process) address(ctx context.Context, wait time.Duration) (string, erro
 	return net.JoinHostPort(ap.Addr().String(), strconv.Itoa(int(ap.Port()))), nil
 }
 
-func (p *process) ended() bool {
+// Exited는 프로그램이 끝나면 닫히는 채널이다.
+func (p *Process) Exited() <-chan struct{} { return p.exited }
+
+func (p *Process) ended() bool {
 	select {
 	case <-p.exited:
 		return true
@@ -115,8 +118,8 @@ func (p *process) ended() bool {
 	}
 }
 
-// stop은 SIGTERM을 보내고 grace 뒤에도 남아 있으면 강제로 끝낸다.
-func (p *process) stop(grace time.Duration) {
+// Stop은 SIGTERM을 보내고 grace 뒤에도 남아 있으면 강제로 끝낸다.
+func (p *Process) Stop(grace time.Duration) {
 	if !p.ended() {
 		if err := p.cmd.Process.Signal(syscall.SIGTERM); err != nil && !errors.Is(err, os.ErrProcessDone) {
 			log.Printf("signal target: %v", err)

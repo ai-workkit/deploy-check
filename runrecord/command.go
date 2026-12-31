@@ -13,7 +13,7 @@ import (
 	"github.com/ai-workkit/deploy-check/run"
 )
 
-var commandKinds = []string{"compare", "suspects", "notes", "summary", "proposal"}
+var commandKinds = []string{"compare", "suspects", "notes", "summary", "proposal", "rollback"}
 
 // commandKeys는 CommandSpan이 정하는 속성이다. 값이 비어 넣지 않은 속성도 Extra로는 못 넣는다.
 var commandKeys = []string{
@@ -25,11 +25,11 @@ var commandKeys = []string{
 // Command는 기대값 확인이 아닌 명령 실행 한 번의 사실이다.
 type Command struct {
 	BotVersion, Trigger, DataScope, TargetVersion string // Check와 같은 규칙
-	Kind                                          string // compare, suspects, notes, summary, proposal
+	Kind                                          string // compare, suspects, notes, summary, proposal, rollback
 	Service                                       string
 	Verdict                                       run.Verdict // 판정이 없는 명령은 ""
 	Reason                                        run.Reason
-	ExpectedSource                                string // compare는 previous_run, proposal은 기대값의 출처, 나머지는 rule
+	ExpectedSource                                string // compare와 rollback은 previous_run, proposal은 기대값의 출처, 나머지는 rule
 	RuleVersion                                   string // 요청 파일이나 규칙 파일의 "sha256:<hex>"
 	StartedAt, FinishedAt                         time.Time
 	Proposed                                      *record.ProposedAction // 제안을 만든 실행만
