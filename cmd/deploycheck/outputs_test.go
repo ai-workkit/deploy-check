@@ -18,11 +18,11 @@ import (
 )
 
 var allOutputs = []string{
-	"compare.json", "notes.json", "notes.md", "report.json", "result.json", "spans.jsonl", "suspects.json",
+	"compare.json", "notes.json", "notes.md", "proposal.json", "report.json", "result.json", "spans.jsonl", "suspects.json",
 }
 
 // runOutputs는 result.json을 새로 쓰는 명령이 시작할 때 지우는 파일이다.
-var runOutputs = []string{"notes.json", "notes.md", "report.json", "result.json", "suspects.json"}
+var runOutputs = []string{"notes.json", "notes.md", "proposal.json", "report.json", "result.json", "suspects.json"}
 
 // leftovers는 dir에 이전 실행의 출력을 모두 만든다.
 func leftovers(t *testing.T, dir string) {
@@ -305,7 +305,7 @@ func TestReportArgumentErrorsRemoveReport(t *testing.T) {
 			if code, _, stderr := runDispatch(append([]string{"report"}, args(out)...)); code != exitUsage {
 				t.Errorf("code = %d, stderr = %q", code, stderr)
 			}
-			assertRemoved(t, out, "report.json")
+			assertRemoved(t, out, "proposal.json", "report.json")
 		})
 	}
 }

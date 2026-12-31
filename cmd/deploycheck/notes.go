@@ -53,7 +53,7 @@ func notesCommand(ctx context.Context, args []string, getenv func(string) string
 		return fail(exitUsage, fmt.Errorf("unexpected argument %q", fs.Arg(0)))
 	}
 	// 이번 실행이 노트를 남기지 못해도 이전 노트가 읽히지 않게 먼저 지운다.
-	if err := errors.Join(run.RemoveFile(*out, notesFile), run.RemoveFile(*out, markdownFile)); err != nil {
+	if err := removeOutputs(*out, notesFile, markdownFile, proposalFile); err != nil {
 		return fail(exitRecord, err)
 	}
 	if repo == "" || from == "" || to == "" || *result == "" || *checkURL == "" {

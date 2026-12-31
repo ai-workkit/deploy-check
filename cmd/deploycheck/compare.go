@@ -49,7 +49,7 @@ func compareCommand(ctx context.Context, args []string, stdout, stderr io.Writer
 		return fail(exitUsage, fmt.Errorf("unexpected argument %q", fs.Arg(0)))
 	}
 	// 이번 실행이 결과를 남기지 못해도 이전 통과 결과가 읽히지 않게 먼저 지운다.
-	if err := run.RemoveFile(*out, compareFile); err != nil {
+	if err := removeOutputs(*out, compareFile, proposalFile); err != nil {
 		return fail(exitRecord, err)
 	}
 	if c.Primary == "" || c.Secondary == "" || c.Candidate == "" || *requests == "" {

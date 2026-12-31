@@ -49,6 +49,9 @@ const usage = `usage: deploycheck run --suite expect/<service> --target <url> --
        deploycheck summarize --notes <notes.json> --response <file> --bot-version <version>
                        --trigger <human|schedule|interject|bot> --data-scope internal [--out out]
        deploycheck report [--out out] [--require-compare]
+       deploycheck propose --service <service:id> --check-run <check_run:id> --from-env <env> --to-env <env>
+                       --bot-version <version> --trigger <human|schedule|interject|bot> --data-scope internal
+                       [--out out]
        deploycheck db-sweep [--older-than 1h] [--dry-run]
        deploycheck lint [--root expect]
        deploycheck expect-guard --repo <owner/name> --pr <number> --head <sha> [--base HEAD] [--root expect] [--summary <file>]
@@ -82,6 +85,8 @@ func dispatch(ctx context.Context, args []string, stdout, stderr io.Writer) int 
 			return summarizeCommand(ctx, args[1:], os.Getenv, stdout, stderr)
 		case "report":
 			return reportCommand(args[1:], stdout, stderr)
+		case "propose":
+			return proposeCommand(args[1:], stdout, stderr)
 		case "db-sweep":
 			return dbSweepCommand(ctx, args[1:], os.Getenv, stdout, stderr)
 		case "lint":

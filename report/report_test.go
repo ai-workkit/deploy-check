@@ -325,3 +325,64 @@ func TestReasonsListsEveryConstant(t *testing.T) {
 		t.Errorf("Reasons() = %v, 선언 = %v", got, declared)
 	}
 }
+
+func TestLoad(t *testing.T) {
+	save := func(t *testing.T, dir string, requireCompare bool) report.Report {
+		t.Helper()
+		r, err := report.Build(dir, requireCompare)
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, err := json.Marshal(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		writeFile(t, filepath.Join(dir, "report.json"), data)
+		return r
+	}
+	remove := func(t *testing.T, dir string, names ...string) {
+		t.Helper()
+		for _, name := range names {
+			if err := os.Remove(filepath.Join(dir, name)); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	t.Run("same", func(t *testing.T) {
+		dir := exampleCopy(t)
+		saved := save(t, dir, true)
+		if r, err := report.Load(dir); err != nil || r.Verdict != saved.Verdict || *r.Notes != *saved.Notes {
+			t.Errorf("Load = %+v, %v", r, err)
+		}
+	})
+	// --require-compare로 만든 보고도 그 판정대로 읽는다.
+	t.Run("compare_missing", func(t *testing.T) {
+		dir := exampleCopy(t)
+		remove(t, dir, "compare.json", "suspects.json")
+		set(t, dir, "result.json", "verdict", "pass")
+		save(t, dir, true)
+		if r, err := report.Load(dir); err != nil || r.Reason != run.CompareMissing {
+			t.Errorf("Load = %q %q, %v", r.Verdict, r.Reason, err)
+		}
+	})
+	t.Run("no_report", func(t *testing.T) {
+		if _, err := report.Load(exampleCopy(t)); !errors.Is(err, fs.ErrNotExist) {
+			t.Errorf("err = %v", err)
+		}
+	})
+	for name, change := range map[string]func(t *testing.T, dir string){
+		"verdict_edited": func(t *testing.T, dir string) { set(t, dir, "report.json", "verdict", "pass") },
+		"compare_rerun":  func(t *testing.T, dir string) { set(t, dir, "compare.json", "repeat", 9) },
+		"notes_edited":   func(t *testing.T, dir string) { writeFile(t, filepath.Join(dir, "notes.md"), []byte("x")) },
+		"unknown_field":  func(t *testing.T, dir string) { set(t, dir, "report.json", "extra", 1) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := exampleCopy(t)
+			save(t, dir, true)
+			change(t, dir)
+			if r, err := report.Load(dir); err == nil {
+				t.Errorf("Load = %+v", r)
+			}
+		})
+	}
+}
