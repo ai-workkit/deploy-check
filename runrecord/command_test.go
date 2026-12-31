@@ -110,3 +110,25 @@ func TestCommandSpanRequires(t *testing.T) {
 		}
 	}
 }
+
+func TestCommandSpanProposed(t *testing.T) {
+	c := command()
+	c.Kind = "proposal"
+	c.Proposed = &record.ProposedAction{Action: "promote_deploy", Target: "service:demo", Reason: "r"}
+	s, err := CommandSpan(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	action, err := record.ParseAction(s[record.ProposedActionKey].(string))
+	if err != nil || action != *c.Proposed {
+		t.Errorf("action = %+v, err = %v", action, err)
+	}
+	c.Proposed = &record.ProposedAction{Action: "promote_deploy", Target: "service:demo"}
+	if s, err := CommandSpan(c); err == nil || s != nil {
+		t.Errorf("이유 없는 제안: span = %v, err = %v", s, err)
+	}
+	c.Proposed, c.Extra = nil, record.Span{record.ProposedActionKey: `{"action":"a","target":"t","reason":"r"}`}
+	if s, err := CommandSpan(c); err == nil || s != nil {
+		t.Errorf("Extra로 넣은 제안: span = %v, err = %v", s, err)
+	}
+}

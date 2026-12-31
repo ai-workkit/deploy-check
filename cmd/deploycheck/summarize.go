@@ -52,6 +52,10 @@ func summarizeCommand(ctx context.Context, args []string, getenv func(string) st
 		return exitPass
 	}
 
+	// 노트를 새로 쓰면 이전 제안의 첨부 해시가 맞지 않는다.
+	if err := run.RemoveFile(*out, proposalFile); err != nil {
+		return fail(exitRecord, err)
+	}
 	if err := runrecord.CheckCaller(cmd.BotVersion, cmd.Trigger, cmd.DataScope); err != nil {
 		return fail(exitUsage, err)
 	}

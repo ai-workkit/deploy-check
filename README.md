@@ -31,7 +31,7 @@
 |---|---|---|
 | `.github/workflows/ci.yml` | 이 저장소 CI | 있음 |
 | `.github/workflows/expect-guard.yml` | PR의 기대값 변경 승인 검사(job `기대값 승인`) | 있음 |
-| `cmd/deploycheck/` | 실행·비교·노트 CLI | `run`, `job`, `handle`, `isolated`, `compare`, `suspects`, `notes`, `summarize`, `report`, `db-sweep`, `lint`, `expect-guard`, `mutate`만 있음 |
+| `cmd/deploycheck/` | 실행·비교·노트 CLI | `run`, `job`, `handle`, `isolated`, `compare`, `suspects`, `notes`, `summarize`, `report`, `propose`, `db-sweep`, `lint`, `expect-guard`, `mutate`만 있음 |
 | `runrecord/` | 실행 한 번의 `record.Span` 생성과 JSON Lines 저장 | 있음 |
 | `run/` | Hurl 실행, 보고 판정, 대상 버전 확인 | 있음 |
 | `runid/` | 실행 id | 있음 |
@@ -53,6 +53,7 @@
 | `notes/` | 배포 노트 분류 규칙과 Markdown | 있음 |
 | `summary/` | 모델 요청과 요약 문장의 PR 번호 근거 검사(표준 라이브러리만 씀) | 있음 |
 | `report/` | 결과 파일을 `report.json`의 내용으로 모음 | 있음 |
+| `promote/` | 통과한 보고로 `promote_deploy` 제안 생성 | 있음 |
 | `expect/` | 서비스별 기대값 Hurl 파일(사람만 수정) | 계획 |
 | `demo/` | 로컬 확인용 데모 서비스, 돌연변이 스위치, Postgres 주문 저장소(`demo/pgstore`) | 있음 |
 | `cmd/demo/` | 데모 서비스 실행 파일 | 있음 |
@@ -147,7 +148,7 @@ go build -o "${TMPDIR:-/tmp}/deploycheck" ./cmd/deploycheck
 - 통과한 파일에서 실행된 요청 수가 파일에 적힌 수(`declared_requests`)와 다르면 판정 불가(`entries_missing`)
 - 결과에 `suite_digest`(`meta.yaml`과 `.hurl`의 이름·내용 해시)와 `expected_source`를 남김
 - Hurl에는 `PATH`, `TMPDIR`, 빈 `HOME`과 `XDG_CONFIG_HOME`만 넘김. 프록시 변수를 넘기지 않아 대상에 직접 연결함
-- 결과는 `<out>/result.json`(권한 0600)과 표준 출력에 남김. 시작할 때 이전 `result.json`, `suspects.json`, `notes.json`, `notes.md`, `report.json`을 지움. 인자 오류로 끝나도 지움(`-h` 제외). `compare.json`은 `run`보다 먼저 만들 수 있어 둠
+- 결과는 `<out>/result.json`(권한 0600)과 표준 출력에 남김. 시작할 때 이전 `result.json`, `suspects.json`, `notes.json`, `notes.md`, `report.json`, `proposal.json`을 지움. 인자 오류로 끝나도 지움(`-h` 제외). `compare.json`은 `run`보다 먼저 만들 수 있어 둠
 - span을 남기지 못하면 `result.json`도 남기지 않고 종료 코드 4. 판정은 저장 전에 표준 출력에 나오므로 호출한 쪽은 종료 코드로 판단함
 - 상태나 버전 단언이 틀리면 Hurl이 그 요청의 나머지 단언을 평가하지 않아 실패 목록에 뒤 단언이 없을 수 있음
 - 판정 불가의 이유는 `reason`에 코드로, Hurl 표준 오류의 마지막 2KiB는 `detail`에 남김. 응답 값이 섞일 수 있음
@@ -338,11 +339,43 @@ deploycheck report [--out out] [--require-compare]
 ```
 
 - `<out>`의 `result.json`(필수), `compare.json`, `suspects.json`, `notes.json`을 읽어 `report.json`(권한 0600)을 씀. 확인을 새로 실행하지 않고 span도 남기지 않음
-- 시작할 때 이전 `report.json`을 지움. 인자 오류로 끝나도 지움(`-h` 제외)
+- 시작할 때 이전 `report.json`과 `proposal.json`을 지움. 인자 오류로 끝나도 지움(`-h` 제외)
 - `result.json`이 `fail`이 아닌데 `suspects.json`이 있으면 입력 오류(종료 코드 2)
 - 기대값이나 비교에 실패가 있으면 `fail`, 없고 판정 불가가 있으면 `undecidable`. `--require-compare`는 비교 결과가 없는 통과를 `undecidable`(`compare_missing`)로 바꿈
 - 종료 코드는 전체 판정을 따름(0, 1, 3). 인자·파일 읽기·대조 오류는 2, 저장 실패는 4
 - 필드와 이유 코드는 [보고 형식](docs/report-format.md)
+
+## 승격 제안
+
+```sh
+deploycheck propose --service <service:키> --check-run <check_run:키> --from-env <환경> --to-env <환경> \
+  --bot-version <버전> --trigger <human|schedule|interject|bot> --data-scope internal [--out out]
+```
+
+- `<out>/report.json`이 아래 조건에 모두 맞을 때만 `promote_deploy` 제안 `<out>/proposal.json`(권한 0600)을 씀. 형식은 [v0.2 계약](docs/design/v0.2.md)의 「승격 제안의 출력 형식」
+- 제출하지 않고 승격도 하지 않음. 제출은 런타임(ai-workkit/bot-runtime#29), 승인은 bot-approval, 실행은 bot-guard가 맡음
+
+제안을 만드는 조건
+
+- 전체 판정이 `pass`
+- `expect.version_checked`가 참
+- `expect.image_digest`(`sha256:` 뒤 16진 64자)와 `expect.config_sha`(16진 40자나 64자)가 있음. 둘을 채우는 명령은 `handle`뿐이고 설정 파일에서 다이제스트를 읽는 서비스여야 함
+- 배포 노트가 있고 `notes.md`가 65,536바이트 이하
+
+동작
+
+- `report.json`을 만든 뒤 결과 파일이 바뀌었으면 거부함. 비교나 노트를 다시 실행했으면 `report`부터 다시 실행해야 함
+- `reason`은 통과한 파일 수와 비교 차이 수로만 만듦. 비교를 하지 않았으면 「3자 비교 없음」으로 적음
+- 시작할 때 이전 `proposal.json`을 지움. 인자 오류로 끝나도 지움(`-h` 제외). `run`, `job`, `isolated`, `handle`, `compare`, `notes`, `summarize --response`, `report`도 이전 제안을 지움. `compare`, `notes`, `summarize`는 인자를 해석하지 못하면 남음
+- 객체 id는 앞부분(`service:`, `check_run:`)과 길이만 봄. 그 서비스와 점검이 이 보고의 것인지는 확인하지 못함
+
+| 종료 코드 | 뜻 |
+|---|---|
+| 0 | 제안을 씀 |
+| 1 | 조건에 맞지 않아 제안을 만들지 않음 |
+| 2 | 인자 오류, `report.json`이 없거나 지금 결과 파일과 다름 |
+| 3 | 전체 판정이 판정 불가라 제안을 만들지 않음 |
+| 4 | 제안이나 span을 저장하지 못함 |
 
 ## 실행 기록
 
@@ -372,6 +405,7 @@ deploycheck report [--out out] [--require-compare]
 - 런타임 워커에서 실행하면 필수 속성 여섯 개와 `bot.latency_ms`는 `bot-runtime`이 채우고 OTLP로 보냄. 처리기는 `runrecord.Attributes`가 돌려주는 전용 속성만 넘기고, 검사 오류가 나면 실행을 실패로 끝냄. 처리기의 연결은 ai-workkit/bot-runtime#38
 - 런타임은 처리기가 `bot.execution_status`를 남기지 않으면 `success`로 채움. 판정 불가면 연결하는 쪽이 `undecidable`을 남겨야 함
 - `compare`의 span은 `bot.expected_source: previous_run`, `bot.rule_version`은 요청 파일의 SHA-256, `bot.deploy_check.kind: compare`이고 `difference_count`, `noise_count`를 더함. 로그를 비교하면 `log_missing_count`도 더함(종류 이름은 넣지 않음). `run_id`, `version_checked`, `cleanup`은 없음. 판정 불가의 `reason`은 첫 판정 불가 요청의 이유
+- `propose`의 span은 `bot.deploy_check.kind: proposal`이고 `bot.expected_source`와 `bot.rule_version`은 확인한 기대값의 것. `bot.deploy_check.proposed`는 제안을 만들었는지, 만들었으면 `bot.proposed_action`(`record.ProposedAction`)도 있음
 
 ## 거짓 통과율 측정
 
@@ -551,7 +585,7 @@ deploycheck summarize --notes out/notes.json --response <응답 JSON> \
 - `deploycheck report`: 판정 합치기와 입력 거부는 단위 테스트로 확인함. 태그 `hurl` 테스트 `TestHurlExampleShape`가 Hurl 8.1.0, 데모 서비스 셋, 가짜 GitHub API로 만든 보고와 예시 JSON의 키와 타입을 대조함. 로그를 비교한 보고와 판정 불가 보고의 모양은 예시에 없음. 다음 단계 저장소가 이 형식을 읽는지는 읽는 쪽 코드가 없어 확인하지 않음
 - 상한 검사(#42): 요약 900KiB, 노트 링크 2,048바이트, 주문 수량 10,000, 생성 오류 뒤 Job 삭제는 단위 테스트로만 확인함. 실제 Actions 요약 표시와 실제 API 서버의 생성 시간 초과는 확인하지 않음. 생성 요청이 조회 뒤에 늦게 처리되면 Job이 남고 `activeDeadlineSeconds`와 TTL이 정리함
 - 로그 명령 무력화(#62): 임시 폴더 정리, 주문 저장소, 이벤트 로그, 데모 명령의 오류를 단위 테스트로 확인함. 실제 Actions 러너가 이 출력을 명령으로 읽지 않는지는 확인하지 않음. 신호 전송, 관리 접속 종료, 응답 쓰기의 오류는 운영체제 오류, 고정 문구, 소켓 주소만 담아 바꾸지 않음
-- 승격 제안(`proposal.json`)은 형식만 [v0.2 계약](docs/design/v0.2.md)에 있고 만드는 코드가 없음(#15)
+- `deploycheck propose`: 조건, 형식, 저장 실패는 손으로 쓴 결과 파일과 단위 테스트로 확인함. 실제 배포의 결과로 만들거나 ontology 제안 API에 넣어 보지 않음. bot-approval 승인에서 bot-guard 실행까지의 연결은 확인하지 않음(#15)
 - 폴더 표의 `계획` 항목은 코드가 없어 검증을 돌리지 못함
 
 데모 서비스 실행. 돌연변이는 `DEMO_MUTATION`에 `<kind>-<case>` 이름 하나를 넣음. `--log <파일>`을 주면 JSON Lines 로그를 덧붙이고 `DEMO_DROP_LOG`의 종류(`items_listed`, `item_viewed`, `item_not_found`, `order_created`, `order_rejected`) 하나를 쓰지 않음. 모르는 이름이면 가능한 이름을 출력하고 종료함

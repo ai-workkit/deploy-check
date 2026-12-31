@@ -1,6 +1,7 @@
 package runrecord
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -12,26 +13,27 @@ import (
 	"github.com/ai-workkit/deploy-check/run"
 )
 
-var commandKinds = []string{"compare", "suspects", "notes", "summary"}
+var commandKinds = []string{"compare", "suspects", "notes", "summary", "proposal"}
 
 // commandKeys는 CommandSpan이 정하는 속성이다. 값이 비어 넣지 않은 속성도 Extra로는 못 넣는다.
 var commandKeys = []string{
 	record.BotID, record.BotVersion, record.Trigger, record.TaskKey, record.ExecutionStatus, record.DataScope,
-	record.ExpectedSource, record.RuleVersion, record.LatencyMs,
+	record.ExpectedSource, record.RuleVersion, record.LatencyMs, record.ProposedActionKey,
 	kind, service, targetVersion, verdict, reason,
 }
 
 // Command는 기대값 확인이 아닌 명령 실행 한 번의 사실이다.
 type Command struct {
 	BotVersion, Trigger, DataScope, TargetVersion string // Check와 같은 규칙
-	Kind                                          string // compare, suspects, notes, summary
+	Kind                                          string // compare, suspects, notes, summary, proposal
 	Service                                       string
 	Verdict                                       run.Verdict // 판정이 없는 명령은 ""
 	Reason                                        run.Reason
-	ExpectedSource                                string // compare는 previous_run, 나머지는 rule
+	ExpectedSource                                string // compare는 previous_run, proposal은 기대값의 출처, 나머지는 rule
 	RuleVersion                                   string // 요청 파일이나 규칙 파일의 "sha256:<hex>"
 	StartedAt, FinishedAt                         time.Time
-	Extra                                         record.Span // bot.deploy_check.*와 gen_ai.*만
+	Proposed                                      *record.ProposedAction // 제안을 만든 실행만
+	Extra                                         record.Span            // bot.deploy_check.*와 gen_ai.*만
 }
 
 // CommandSpan은 c를 record.Span으로 만들고 검사한다. 하나라도 어긋나면 span 없이 오류를 돌려준다.
@@ -73,6 +75,11 @@ func CommandSpan(c Command) (record.Span, error) {
 	}
 	if c.Reason != "" {
 		s[reason] = string(c.Reason)
+	}
+	if c.Proposed != nil {
+		action, err := json.Marshal(c.Proposed)
+		errs = append(errs, err)
+		s[record.ProposedActionKey] = string(action)
 	}
 	for _, k := range slices.Sorted(maps.Keys(c.Extra)) {
 		switch {

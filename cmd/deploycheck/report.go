@@ -26,7 +26,7 @@ func reportCommand(args []string, stdout, stderr io.Writer) int {
 		return code
 	}
 	// 이번 실행이 보고를 남기지 못해도 이전 보고가 읽히지 않게 인자를 보기 전에 지운다.
-	if err := removeOutputs(flagValue(fs, args, "out"), reportFile); err != nil {
+	if err := removeOutputs(flagValue(fs, args, "out"), reportFile, proposalFile); err != nil {
 		return fail(exitRecord, err)
 	}
 	if parseErr != nil {

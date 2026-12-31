@@ -2,6 +2,7 @@
 package report
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
@@ -20,6 +21,7 @@ import (
 
 const (
 	schemaVersion = 1
+	reportFile    = "report.json"
 	resultFile    = "result.json"
 	compareFile   = "compare.json"
 	suspectsFile  = "suspects.json"
@@ -121,6 +123,34 @@ func Build(dir string, requireCompare bool) (Report, error) {
 
 	r.Verdict, r.Reason = overall(r.Expect, r.Compare, requireCompare)
 	return r, nil
+}
+
+// Load는 dir의 report.json을 읽는다. 지금 있는 결과 파일로 다시 모은 내용과 다르면 오류다.
+// 보고를 만든 뒤 비교나 노트를 다시 실행했으면 저장된 판정을 믿을 수 없다.
+func Load(dir string) (Report, error) {
+	saved, err := read[Report](dir, reportFile)
+	if err != nil {
+		return Report{}, err
+	}
+	if saved == nil {
+		return Report{}, fmt.Errorf("%s: %w", filepath.Join(dir, reportFile), fs.ErrNotExist)
+	}
+	now, err := Build(dir, saved.Reason == run.CompareMissing)
+	if err != nil {
+		return Report{}, err
+	}
+	a, err := json.Marshal(saved)
+	if err != nil {
+		return Report{}, err
+	}
+	b, err := json.Marshal(now)
+	if err != nil {
+		return Report{}, err
+	}
+	if !bytes.Equal(a, b) {
+		return Report{}, fmt.Errorf("%s이 지금 결과 파일과 다름. report를 다시 실행할 것", reportFile)
+	}
+	return now, nil
 }
 
 func known(v run.Verdict) bool {
