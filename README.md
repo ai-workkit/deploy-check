@@ -8,6 +8,64 @@
 
 `bot-record` 2단계(배포 확인과 배포 노트)를 구현한다. 설계 원본은 `ai-workkit/bot-record`의 `areas/02-deploy-check/README.md`.
 
+## 구조와 기술
+
+<!-- archdeck:figure -->
+<a href="README-diagrams/deploy-check-tech.svg#gh-light-mode-only"><img alt="deploy-check의 구조와 기술" src="README-diagrams/deploy-check-tech.svg"></a><a href="README-diagrams/deploy-check-tech.dark.svg#gh-dark-mode-only" style="display:none"><img alt="deploy-check의 구조와 기술" src="README-diagrams/deploy-check-tech.dark.svg"></a>
+
+<details><summary>dg</summary>
+
+```dg
+fig deploy-check-tech "deploy-check의 구조와 기술" box=row
+cols a b c d
+rows r1 r2 r3 r4
+zone dc "deploy-check" kind=ours : handle job expect run compare notes report
+node runtime "이벤트 수신" "bot-runtime, task.v1" icon=gateway col=a row=r1
+node gh "저장소와 PR" "GitHub REST API" icon=org col=a row=r2
+node handle "push 처리" "Go, YAML 규칙" icon=server col=b row=r1
+node job "확인 Job" "Kubernetes, client-go" icon=deploy col=c row=r1
+node expect "기대값" "Hurl, YAML" icon=contract st=plan col=b row=r2
+node run "실행과 판정" "Hurl, Go 규칙 코드" icon=quality col=c row=r2
+node compare "3자 응답 비교" "Go net/http" icon=quality col=d row=r3
+node notes "관련 PR과 배포 노트" "Go, Markdown" icon=file col=b row=r3
+node target "대상 서비스" "옛 버전, 새 버전" icon=server col=d row=r2
+node db "실행별 DB" "Postgres" icon=storage col=d row=r1
+node report "보고와 승격 제안" "JSON" icon=file col=c row=r3
+node approval "승인" "bot-approval" icon=approve col=c row=r4
+runtime -> handle "JSON" k=ctrl
+handle -> gh "HTTP" k=rule
+handle -> job "Kubernetes API" k=sync
+job -> run "컨테이너" k=sync
+expect -> run "파일" k=rule
+run -> target "HTTP" k=sync
+compare -> target "HTTP" k=sync
+target -> db "SQL"
+notes -> gh "HTTP" k=rule
+run -> report "JSON"
+compare -> report "JSON"
+notes -> report "JSON"
+report -> approval "JSON" k=ctrl
+legend line sync "호출"
+legend line rule "읽기"
+legend line data "자료"
+legend line ctrl "운영 전"
+legend st plan "계획"
+```
+
+</details>
+<!-- /archdeck:figure -->
+
+| 무엇 | 기술 | 쓰는 곳 |
+|---|---|---|
+| 명령과 규칙 코드 | Go | `cmd/deploycheck/`, `compare/`, `notes/`, `report/` |
+| 기대값 실행 | Hurl | `run/`, `suite/` |
+| 확인 Job | Kubernetes Job, client-go, 컨테이너 이미지 | `job/`, `deploy/` |
+| 실행별 DB와 되돌리기 확인 | Postgres, pgx | `rundb/`, `isolate/`, `rollback/` |
+| 규칙과 대상 목록 | YAML | `targets/`, `notes/`, `compare/` |
+| PR과 설정 파일 읽기 | GitHub REST API(읽기 전용) | `ghapi/`, `merged/`, `deployverify/` |
+| 실행 기록 | bot-record의 `record.Span`, JSON Lines | `runrecord/` |
+| CI | GitHub Actions, kind, Docker | `.github/workflows/` |
+
 ## 하는 일
 
 - 기대값 디렉터리(`expect/`)의 Hurl 파일을 대상 주소에 실행하고 JSON 보고를 규칙으로 판정한다(통과 / 실패 / 판정 불가)
