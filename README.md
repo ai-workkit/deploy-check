@@ -527,7 +527,7 @@ local/e2e.sh [bot-guard 폴더]
 
 거치지 않는 것
 
-- ontology의 제안 접수와 `approval-gate` 서버. 지금 main은 둘 다 `bound_sha`가 있는 제안을 거부함(ontology `bound_sha_unknown`, bot-approval `bound_sha_unsupported`). 그래서 제안 ID, 승인자 목록, 승인 시점의 커밋 조회는 테스트가 대신함
+- ontology의 제안 접수와 `approval-gate` 서버. 지금 ontology의 main은 설정 저장소의 커밋을 몰라 `promote_deploy` 제안을 `bound_sha_unknown`으로 거부함. bot-approval의 `approval-gate`는 규칙 파일에 `sign_check`를 켠 `promote_deploy`만 접수함. 그래서 제안 ID, 승인자 목록, 승인 시점의 커밋 조회는 테스트가 대신함
 - 역할(`release-approver`)로 승인자를 가리는 것, 근거 `check_run`의 통과 확인
 - 실제 GitHub와 실제 배포
 
