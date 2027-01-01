@@ -253,7 +253,7 @@ GITHUB_TOKEN=<읽기 토큰> deploycheck handle --task task.json --event push.js
   [--namespace deploy-check] [--context <이름>] [--kubeconfig <파일>] [--out out]
 ```
 
-- 기록해 둔 `task.v1`과 push 이벤트를 재생함. 네트워크 포트를 열지 않음. API 주소는 `GITHUB_API_URL`, 없으면 `https://api.github.com`
+- 기록해 둔 `task.v1`(스키마는 bot-runtime의 `schema/task.v1.json`)과 push 이벤트를 재생함. 이벤트는 작업의 `input`이 아니라 `--event` 파일에서 읽음. 네트워크 포트를 열지 않음. API 주소는 `GITHUB_API_URL`, 없으면 `https://api.github.com`
 - 버전이 바뀐 서비스마다 `job`과 같은 Job을 규칙 파일 순서로 하나씩 실행함. 실행 id는 `task_id`, 서비스, 버전에서 만들어 같은 작업의 재시도는 같은 Job을 이어서 기다림
 - 결과는 `<out>/<service>/result.json`과 `spans.jsonl`. 규칙의 모든 서비스에서 `run`과 같은 이전 출력을 먼저 지움. 한 서비스에서 실패해도 나머지를 지우고 종료 코드 4. 인자 오류로 끝나도 지우고(`-h` 제외), 규칙 파일을 읽지 못하면 `<out>` 아래에서 `spans.jsonl`이 있는 디렉터리를 대상으로 함
 - `task.v1`의 `deadline`은 이벤트·파일 읽기에도 적용함. 읽는 중에 지나면 Job을 만들지 않고 결과 없이 종료 코드 3
@@ -725,7 +725,7 @@ deploycheck summarize --notes out/notes.json --response <응답 JSON> \
 - `deploycheck job`: 운영 클러스터의 admission 정책, 레지스트리 인증, NetworkPolicy, 로드 밸런서 뒤 모든 Pod의 버전, 1MiB에 가까운 결과 줄의 Pod 로그는 확인하지 않음
 - `rundb`, `demo/pgstore`: 태그 `integration` 테스트가 `postgres:18.7` 컨테이너(trust 인증, `127.0.0.1`)로 확인함. `DEPLOYCHECK_PG_IMAGE`로 이미지를 바꿈. 관리형 Postgres의 역할 구성, 비밀번호 인증, TLS 접속, 큰 템플릿의 복제 시간은 확인하지 않음
 - `deploycheck isolated`, `db-sweep`: 종료 순서와 실패 처리는 가짜 대상 프로그램과 가짜 Hurl로 확인함. 실제 Hurl과 Postgres는 `TestHurlIsolation`([측정](docs/measurements/db-isolation.md))으로 확인함. 실행 계정은 이름을 알면 다른 실행의 DB에도 접속할 수 있어 악의적인 대상을 가두는 경계가 아님
-- `deploycheck handle`: 규칙, 추출, 처리기는 단위 테스트로, 명령은 가짜 GitHub·Kubernetes API 서버로 확인함. 실제 GitHub에는 파일 읽기(`version_unchanged`, `removed`, 읽지 못하는 저장소의 거부)만 확인함. 실제 설정 저장소 push에서 Job까지의 연결, 런타임이 보내는 `task.v1`의 모양, 커밋 2048개를 넘는 실제 이벤트는 확인하지 않음(bot-runtime#38)
+- `deploycheck handle`: 규칙, 추출, 처리기는 단위 테스트로, 명령은 가짜 GitHub·Kubernetes API 서버로 확인함. 실제 GitHub에는 파일 읽기(`version_unchanged`, `removed`, 읽지 못하는 저장소의 거부)만 확인함. bot-runtime의 코드로 만든 `task.v1`을 읽는 것도 단위 테스트로 확인함. 실제 설정 저장소 push에서 Job까지의 연결, 커밋 2048개를 넘는 실제 이벤트는 확인하지 않음(bot-runtime#38)
 - `deploycheck compare`: `httptest` 서버 셋으로 잡음·차이 구분과 상태·필드 돌연변이 14개의 실패, `delay-time`의 통과를 확인함. `request_error`의 원인 가운데 30초 상한과 상대가 보낸 TLS 경고는 오류 값으로만 확인함. 실행 파일은 데모 서비스 셋(`field-items`)에 실행해 `/total` 누락을 확인함
 - `deploycheck compare`: 실제 서비스에서 반복 3회가 잡음을 모두 찾는지, 순서가 매번 다른 배열, 세 버전이 DB를 함께 쓸 때의 쓰기 영향, TLS 대상은 확인하지 않음. `localhost`, `127.0.0.1`, `::1` 외에 이름과 IP처럼 표기가 다른 같은 서버(`0.0.0.0`, `127.0.0.2`, 호스트 이름의 별칭 포함)는 주소 검사가 알아내지 못함. 버전 확인(`version_mismatch`)은 하지 않음
 - `deploycheck rollback-check`: 판정 규칙과 실패 처리는 가짜 대상 프로그램으로, 명령은 가짜 실행기로 확인함. 태그 `integration` 테스트가 Postgres 18.7과 데모 버전으로 결함 4개의 `fail`, 정상 변경 4개의 `pass`, 같은 버전끼리 11번의 거짓 실패 0을 확인함([측정](docs/measurements/rollback-check.md)). 명령을 실제 Postgres에 이어 실행해 보지는 않음

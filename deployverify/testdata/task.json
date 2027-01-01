@@ -5,6 +5,6 @@
   "trigger": "bot",
   "data_scope": "internal",
   "deadline": "2099-01-01T00:00:00Z",
-  "event_ref": "events/1",
+  "event_ref": {"source": "github", "type": "push", "dedupe_key": "events/1", "received_at": "2099-01-01T00:00:00Z"},
   "added_later": {"ignored": true}
 }

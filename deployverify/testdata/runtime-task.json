@@ -1,0 +1,47 @@
+{
+  "task_id": "deploy-verify:github:delivery-1",
+  "bot_id": "deploy-verify",
+  "bot_version": "0123456789abcdef",
+  "event_ref": {
+    "source": "github",
+    "tenant": "example-org",
+    "type": "push",
+    "dedupe_key": "delivery-1",
+    "received_at": "2027-01-01T09:00:00Z",
+    "inbox_id": 1
+  },
+  "trigger": "interject",
+  "on_behalf_of": "github:octocat",
+  "data_scope": "internal",
+  "deadline": "2099-01-01T00:00:00Z",
+  "budget": {
+    "max_tokens": 0,
+    "timeout_seconds": 900
+  },
+  "traceparent": "00-0af7651916cd43dd8448eb211c80319c-00f067aa0ba902b7-01",
+  "input": {
+    "body_role": "data",
+    "body_origin": "github_webhook",
+    "body": {
+      "after": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "before": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "commits": [
+        {
+          "modified": [
+            "apps/demo/kustomization.yaml"
+          ]
+        }
+      ],
+      "created": false,
+      "deleted": false,
+      "forced": false,
+      "ref": "refs/heads/main",
+      "repository": {
+        "full_name": "example-org/example-repo"
+      },
+      "sender": {
+        "login": "octocat"
+      }
+    }
+  }
+}
