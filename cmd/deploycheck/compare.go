@@ -129,6 +129,9 @@ func printReport(w io.Writer, report compare.Report) {
 			printQuoted(w, "    ", "candidate: "+d.Candidate)
 		}
 	}
+	for _, name := range report.HeadersUnseen {
+		_, _ = fmt.Fprintf(w, "header not seen in any response: %s\n", name)
+	}
 	if l := report.Logs; l != nil {
 		_, _ = fmt.Fprintf(w, "logs: %s%s (missing %d, added %d, noise %d, unparsed %d/%d/%d)\n",
 			l.Verdict, reasonSuffix(l.Reason), len(l.Missing), len(l.Added), len(l.Noise),

@@ -164,10 +164,11 @@ deploycheck report [--out out] [--require-compare]
 | `requests[].compared` | 정수 | 잡음이 아닌 사실의 수 |
 | `requests[].noise` | 문자열 배열 | 잡음인 필드와 부분(`body:/now value`) |
 | `requests[].differences` | 배열 | 차이 |
-| `requests[].differences[].field` | 문자열 | `status`, `content-type`, `body`, `body:<JSON Pointer>` |
+| `requests[].differences[].field` | 문자열 | `status`, `content-type`, `header:<이름>`, `body`, `body:<JSON Pointer>` |
 | `requests[].differences[].part` | 문자열 | `type`, `value` |
 | `requests[].differences[].seen` | 정수 | 반복 가운데 차이가 나온 횟수 |
 | `requests[].differences[].primary`, `.secondary`, `.candidate` | 문자열 | 세 값. 200자까지 |
+| `headers_unseen` | 문자열 배열, 없으면 생략 | `compare_headers`에 적었지만 어느 응답에도 없던 헤더 |
 | `logs` | 객체, 로그를 비교하지 않았으면 생략 | 로그 종류 비교 |
 | `logs.field` | 문자열 | 종류를 담은 로그 필드 |
 | `logs.verdict`, `logs.reason` | 문자열 | 로그의 판정과 이유(이유는 없으면 생략) |

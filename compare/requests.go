@@ -48,12 +48,15 @@ type Request struct {
 	Path    string
 	Headers map[string]string
 	Body    []byte // json 필드를 직렬화한 값. 없으면 nil
+	// CompareHeaders는 비교할 응답 헤더의 표준 표기다. 파일의 모든 요청이 같다.
+	CompareHeaders []string
 }
 
 type requestsFile struct {
-	SchemaVersion int    `yaml:"schema_version"`
-	Service       string `yaml:"service"`
-	Requests      []struct {
+	SchemaVersion  int      `yaml:"schema_version"`
+	Service        string   `yaml:"service"`
+	CompareHeaders []string `yaml:"compare_headers"`
+	Requests       []struct {
 		Name    string            `yaml:"name"`
 		Method  string            `yaml:"method"`
 		Path    string            `yaml:"path"`
@@ -95,10 +98,14 @@ func loadRequests(path string) (Requests, error) {
 		return Requests{}, errors.New("requests가 비어 있음")
 	}
 
+	compared, err := compareHeaders(f.CompareHeaders)
+	if err != nil {
+		return Requests{}, fmt.Errorf("compare_headers: %w", err)
+	}
 	out := Requests{Service: f.Service, Digest: fmt.Sprintf("sha256:%x", sha256.Sum256(data))}
 	seen := map[string]bool{}
 	for _, q := range f.Requests {
-		req := Request{Name: q.Name, Method: q.Method, Path: q.Path, Headers: q.Headers}
+		req := Request{Name: q.Name, Method: q.Method, Path: q.Path, Headers: q.Headers, CompareHeaders: compared}
 		if !namePattern.MatchString(q.Name) || seen[q.Name] {
 			return Requests{}, fmt.Errorf("요청 이름 %q는 이름 규칙에 맞지 않거나 중복됨", q.Name)
 		}
@@ -159,6 +166,27 @@ func checkHeaders(headers map[string]string) error {
 		seen[key] = true
 	}
 	return nil
+}
+
+// compareHeaders는 비교할 응답 헤더의 이름을 검사하고 표준 표기로 바꾼다.
+// 값이 compare.json에 남으므로 비밀값을 싣는 이름은 요청 헤더와 같은 규칙으로 거부한다.
+func compareHeaders(names []string) ([]string, error) {
+	var out []string
+	for _, name := range names {
+		key := http.CanonicalHeaderKey(name)
+		switch {
+		case !headerPattern.MatchString(name):
+			return nil, fmt.Errorf("%q는 헤더 이름 규칙에 맞지 않음", name)
+		case deniedHeader(key):
+			return nil, fmt.Errorf("헤더 %s는 비교할 수 없음", key)
+		case key == "Content-Type":
+			return nil, errors.New("Content-Type은 적지 않아도 비교함")
+		case slices.Contains(out, key):
+			return nil, fmt.Errorf("헤더 %s가 중복됨", key)
+		}
+		out = append(out, key)
+	}
+	return out, nil
 }
 
 // deniedHeader는 비밀값을 싣는 이름과 대상 주소를 바꾸는 Host를 찾는다.

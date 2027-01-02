@@ -333,6 +333,7 @@ go build -o "${TMPDIR:-/tmp}/deploycheck" ./cmd/deploycheck
 - `primary`와 `secondary`는 기존 버전 둘, `candidate`는 새 버전. 세 주소의 호스트와 포트는 서로 달라야 함. `localhost`, `127.0.0.1`, `::1`은 같은 호스트로 보고 포트 앞의 0은 무시함
 - 요청마다 primary → candidate → secondary 순서로 `--repeat`번(1~10) 보냄
 - 응답을 `status`, `content-type`, `body:<JSON Pointer>`로 나누고 타입과 값을 따로 비교함. JSON이 아닌 본문은 `body` 하나이고 값은 SHA-256
+- 그 밖의 응답 헤더는 요청 파일의 `compare_headers`에 적은 것만 비교함(아래 「응답 헤더」)
 - 기존 둘이 한 번이라도 다른 부분은 잡음. 기존 둘이 같고 새 버전만 다르면 차이(실패). 새 버전이 더한 필드도 차이
 - 의도한 변경도 실패로 나옴. 옳고 그름은 사람이 보고를 보고 정함
 
@@ -370,6 +371,25 @@ requests:
 - `request_error`에는 `cause`를 붙임: `connection_refused`, `dns`, `tls`, `timeout`(요청 하나의 30초 상한), `body_read`, `other`. 오류 문구와 어느 대상인지는 싣지 않음
 - JSON이 아닌 본문(HTML의 시각, 요청 id 등)이 요청마다 바뀌면 `no_comparable`이 됨
 - 종료 코드는 `run`과 같음(0 통과, 1 실패, 2 인자·요청 파일 오류, 3 판정 불가, 4 저장 실패)
+
+### 응답 헤더
+
+리다이렉트를 따라가지 않으므로, 상태 코드와 본문이 같으면 `Location`이 바뀐 배포도 통과함. 볼 헤더를 요청 파일의 맨 위에 적으면 함께 비교함. 적지 않으면 전과 같음
+
+```yaml
+schema_version: 1
+service: demo
+compare_headers: [Location, Cache-Control]
+requests:
+  - {name: items, method: GET, path: /items}
+```
+
+- 모든 요청에 적용하고 규칙은 본문과 같음. 필드 이름은 `header:Location`. 응답마다 값이 다른 헤더는 잡음이지만 새 버전에서 사라지면 차이
+- 같은 이름이 여러 줄이면 나온 순서대로 `, `로 이어 비교함
+- `Location`과 `Content-Location`이 요청을 보낸 주소로 시작하면 경로만 비교함. 세 대상은 주소가 서로 달라 그대로 두면 늘 잡음이 됨. 그 밖의 주소는 그대로 비교함
+- 값이 `compare.json`에 남으므로 비밀값을 싣는 이름은 요청 헤더와 같은 규칙으로 거부함. `Set-Cookie`도 비교할 수 없음. `Location`의 쿼리에 든 값은 가리지 않음
+- 어느 응답에도 없던 헤더는 `header not seen in any response`와 `compare.json`의 `headers_unseen`으로 알림. 판정은 바꾸지 않음. 이름을 잘못 적었을 수 있음
+- `rollback-check`도 같은 요청 파일을 읽어 헤더를 함께 비교하지만 `headers_unseen`은 남기지 않음
 
 ### 빠진 로그 종류
 
@@ -714,6 +734,7 @@ deploycheck summarize --notes out/notes.json --response <응답 JSON> \
 - 데모 서비스의 없는 경로(404)와 메서드(405)는 `http.ServeMux` 기본 응답이라 `Content-Type`이 `text/plain`. `X-Demo-Version` 헤더는 있음
 - `deploycheck run`: 판정 규칙은 보고 fixture와 셸 스크립트 가짜 Hurl로 확인함. 실제 Hurl 8.1.0은 태그 `hurl` 테스트 4개(통과, 실패, 연결 거부, `HURL_NO_ASSERT` 차단)로 데모 서비스에 실행함
 - `deploycheck run`: 원격 대상, TLS 대상, 32MiB에 가까운 실제 보고는 확인하지 않음
+- `deploycheck compare`의 응답 헤더: `httptest` 서버 셋으로 바뀐 값, 사라진 헤더, 자기 주소, 잡음, 없는 이름을 확인함. 실제 프록시나 로드 밸런서 뒤의 서비스는 확인하지 않음
 - `deploycheck lint`: 규칙마다 위반 예시와 통과 예시(`suite/testdata/`)로 확인함. 설계 문서의 `expect/demo` 초안은 로컬에서 lint를 통과하고 Hurl 8.1.0으로 데모 서비스에 실행해 통과함. 캡처가 `--variable base_url`을 덮어쓰는 동작도 Hurl 8.1.0으로 확인함
 - `deploycheck lint`: Hurl 문법 전체와 대조하지 않음. 허용 범위 밖의 올바른 Hurl 파일은 `syntax` 위반이 됨
 - `deploycheck expect-guard`: 승인 조건은 가짜 API로, API 응답 해석과 페이지 넘김은 `httptest`로, 변경 읽기는 임시 git 저장소로 확인함. 실제 GitHub에서는 라벨이 없는 PR의 거부와 `expect/` 변경이 없는 PR의 통과만 로컬에서 확인함
