@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/netip"
@@ -123,6 +124,7 @@ func Run(ctx context.Context, c Config) (Report, error) {
 			return finish(report, &logs), nil
 		}
 	}
+	seen := map[string]bool{}
 	for _, req := range c.Requests.Items {
 		t := newTally()
 		var failed error
@@ -155,7 +157,9 @@ func Run(ctx context.Context, c Config) (Report, error) {
 			}
 		}
 		report.Requests = append(report.Requests, res)
+		maps.Copy(seen, t.fields)
 	}
+	report.HeadersUnseen = unseen(c.Requests.Items[0].CompareHeaders, seen)
 	if c.Logs == nil {
 		return finish(report, nil), nil
 	}
@@ -171,6 +175,17 @@ func Run(ctx context.Context, c Config) (Report, error) {
 		logs = compareLogs(*c.Logs, marks)
 	}
 	return finish(report, &logs), nil
+}
+
+// unseen은 어느 응답에도 없어 한 번도 비교하지 않은 헤더다. 이름을 잘못 적은 것을 사람이 알아보게 한다.
+func unseen(names []string, seen map[string]bool) []string {
+	var out []string
+	for _, name := range names {
+		if !seen[headerField+name] {
+			out = append(out, name)
+		}
+	}
+	return out
 }
 
 // interrupted는 비교가 취소나 전체 상한으로 끊긴 이유를 돌려준다. 끊기지 않았으면 빈 값이다.
@@ -256,5 +271,10 @@ func send(ctx context.Context, client *http.Client, target string, r Request) (_
 	if len(data) > maxBody {
 		return nil, errResponseLimit
 	}
-	return factsOf(res.StatusCode, res.Header.Get("Content-Type"), data)
+	f, err := factsOf(res.StatusCode, res.Header.Get("Content-Type"), data)
+	if err != nil {
+		return nil, err
+	}
+	f.addHeaders(r.CompareHeaders, res.Header, target)
+	return f, nil
 }

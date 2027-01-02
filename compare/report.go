@@ -24,6 +24,8 @@ type Report struct {
 	Reason         run.Reason      `json:"reason,omitempty"` // Undecidable일 때 첫 판정 불가 요청의 이유, 없으면 로그의 이유
 	Requests       []RequestResult `json:"requests"`
 	Logs           *LogReport      `json:"logs,omitempty"`
+	// HeadersUnseen은 비교하라고 적었지만 어느 응답에도 없던 헤더다.
+	HeadersUnseen []string `json:"headers_unseen,omitempty"`
 }
 
 // RequestResult는 요청 하나의 판정이다.

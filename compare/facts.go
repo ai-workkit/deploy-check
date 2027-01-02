@@ -6,11 +6,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"strconv"
 	"strings"
 )
 
-const maxFacts = 20_000
+const (
+	maxFacts    = 20_000
+	headerField = "header:"
+)
 
 var errResponseLimit = errors.New("response limit")
 
@@ -19,7 +23,7 @@ type fact struct{ typ, value string }
 
 var absent = fact{"absent", "absent"}
 
-// facts의 키는 status, content-type, body:<JSON Pointer>이고 본문이 JSON이 아니면 body 하나다.
+// facts의 키는 status, content-type, header:<이름>, body:<JSON Pointer>이고 본문이 JSON이 아니면 body 하나다.
 type facts map[string]fact
 
 var pointerEscape = strings.NewReplacer("~", "~0", "/", "~1")
@@ -46,6 +50,33 @@ func factsOf(status int, contentType string, body []byte) (facts, error) {
 		}
 	}
 	return f, nil
+}
+
+// addHeaders는 응답에 있는 헤더만 넣는다. target은 요청을 보낸 주소다.
+func (f facts) addHeaders(names []string, h http.Header, target string) {
+	for _, name := range names {
+		if values := h.Values(name); len(values) > 0 {
+			f[headerField+name] = fact{"string", headerValue(name, values, target)}
+		}
+	}
+}
+
+// headerValue는 헤더 값을 한 줄로 합친다.
+// 세 대상은 주소가 서로 달라, 자기를 가리키는 주소는 경로만 남겨야 잡음이 되지 않는다.
+func headerValue(name string, values []string, target string) string {
+	value := strings.Join(values, ", ")
+	if name != "Location" && name != "Content-Location" {
+		return value
+	}
+	switch path, own := strings.CutPrefix(value, target); {
+	case !own:
+		return value
+	case strings.HasPrefix(path, "/"):
+		return path
+	case path == "" || path[0] == '?' || path[0] == '#':
+		return "/" + path
+	}
+	return value
 }
 
 func (f facts) add(key string, v any) error {
