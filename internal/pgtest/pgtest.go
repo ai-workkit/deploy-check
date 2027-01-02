@@ -86,6 +86,16 @@ func Start(ctx context.Context) (_ *Server, err error) {
 	return s, nil
 }
 
+// RollbackTemplate은 README의 되돌리기 확인용 템플릿을 name으로 만든다. 테이블 소유자가 실행 계정이다.
+func (s *Server) RollbackTemplate(ctx context.Context, name string) error {
+	inside := strings.Replace(s.SuperURL, "/postgres?", "/"+name+"?", 1)
+	return errors.Join(
+		Exec(ctx, s.SuperURL, "CREATE DATABASE "+name),
+		Exec(ctx, inside, "GRANT CREATE ON SCHEMA public TO dc_run", "SET ROLE dc_run", pgstore.Schema),
+		Exec(ctx, s.SuperURL, "ALTER DATABASE "+name+" WITH IS_TEMPLATE true ALLOW_CONNECTIONS false"),
+	)
+}
+
 // Close는 컨테이너와 그 볼륨을 지운다.
 func (s *Server) Close() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

@@ -3,7 +3,6 @@
 package rollback
 
 import (
-	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -35,7 +34,9 @@ func TestPostgresReleases(t *testing.T) {
 			t.Error(err)
 		}
 	})
-	prepareTemplate(t, server)
+	if err := server.RollbackTemplate(ctx, template); err != nil {
+		t.Fatal(err)
+	}
 	requests, err := compare.LoadRequests("testdata/requests/demo.yaml")
 	if err != nil {
 		t.Fatal(err)
@@ -100,23 +101,4 @@ func TestPostgresReleases(t *testing.T) {
 			}
 		}
 	})
-}
-
-// prepareTemplate은 README의 템플릿을 만든다. 테이블 소유자가 실행 계정이다.
-func prepareTemplate(t *testing.T, s *pgtest.Server) {
-	t.Helper()
-	ctx := context.Background()
-	inside := strings.Replace(s.SuperURL, "/postgres?", "/"+template+"?", 1)
-	for _, step := range []struct {
-		url string
-		sql []string
-	}{
-		{s.SuperURL, []string{"CREATE DATABASE " + template}},
-		{inside, []string{"GRANT CREATE ON SCHEMA public TO dc_run", "SET ROLE dc_run", pgstore.Schema}},
-		{s.SuperURL, []string{"ALTER DATABASE " + template + " WITH IS_TEMPLATE true ALLOW_CONNECTIONS false"}},
-	} {
-		if err := pgtest.Exec(ctx, step.url, step.sql...); err != nil {
-			t.Fatal(err)
-		}
-	}
 }

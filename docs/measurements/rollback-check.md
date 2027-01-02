@@ -14,6 +14,22 @@
 
 - 판정이 정해진 답과 다르거나 지우지 못한 DB가 하나라도 있으면 테스트가 실패함
 
+## 명령을 처음부터 끝까지 실행
+
+- 만든 방법: `go test -race -v -tags integration -run TestRollbackCheckOnPostgres ./cmd/deploycheck/`
+- 위의 표는 패키지를 바로 부른 결과. 여기서는 `deploycheck`와 `demo`를 빌드해 README의 명령 그대로 실행함
+- 옛 버전은 모두 `base`(v1). 실행마다 DB 3개를 만들고 지움
+
+| 새 버전 | `--stores` | 종료 코드 | 출력의 첫 줄 |
+|---|---|---|---|
+| `add-column` | `postgres` | 0 | `verdict: pass` |
+| `rename-column` | `postgres` | 1 | `verdict: fail` |
+| `base`(같은 버전) | `postgres` | 0 | `verdict: pass` |
+| `add-column` | `postgres,cache` | 3 | `verdict: undecidable (store_unsupported)` |
+
+- 네 번 모두 `rollback.json`에 응답 8개의 판정이, `spans.jsonl`에 한 줄이 남고, 실행 전과 뒤의 DB 목록이 같음
+- 접속 URL에 넣은 비밀번호는 표준 출력, `rollback.json`, span에 없음. 서버는 trust 인증이라 비밀번호를 보지 않음
+
 ## 환경
 
 | 항목 | 값 |
@@ -21,7 +37,7 @@
 | Postgres | 18.7, `fsync=off` 컨테이너 |
 | Go | 1.27.4 |
 | OS, 아키텍처 | darwin/arm64 |
-| 실행 날짜 | 2027-01-01 |
+| 실행 날짜 | 2027-01-01. 명령 실행은 2027-01-03 |
 
 ## 해석의 한계
 
