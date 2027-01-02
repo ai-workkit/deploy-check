@@ -444,6 +444,7 @@ deploycheck rollback-check --requests <파일> --db-template <DB> --stores postg
 - 확인 못 함은 통과로 세지 않음. 깨진 증거가 하나라도 있으면 다른 확인을 못 했어도 `fail`
 - 새 버전의 응답은 상태 코드만 봄. 옛 버전이 처리하던 요청을 새 버전이 처리하지 못하면 `new_version_error`. 되돌리기의 실패가 아니라 확인할 새 값이 없다는 뜻
 - `--stores`에는 두 버전이 함께 쓰는 저장소를 모두 적음. 지금은 Postgres만 확인하므로 `cache`나 `queue`가 있으면 Postgres가 통과해도 `store_unsupported`. 적지 않은 저장소는 알아내지 못함
+- 캐시와 큐는 확인하지 않음. 대조와 견주려면 실행마다 빈 저장소를 새로 만들어야 하는데 Postgres의 템플릿 복제처럼 제품에 상관없이 쓸 방법이 없음. 큐는 옛 버전이 새 메시지를 꺼내 읽고 실패해도 HTTP 응답에 드러나지 않을 수 있음. 그래서 통과로 세지 않고 사람이 따로 확인할 몫으로 알림
 - 요청 파일은 `compare`와 같은 형식이고 쓰기와 읽기가 하나씩은 있어야 함. 버리는 DB에만 보내므로 `--allow-writes`가 없음. 앞 응답의 값(만든 주문의 id 등)을 다음 요청에 넣지 못함
 - 프로그램의 조건, 환경 변수, 두 접속 URL의 규칙은 `isolated`와 같음. 두 프로그램이 함께 뜨므로 포트는 0으로 줌
 - 두 버전의 프로그램과 인자가 같으면 버전 이름도 같아야 함. 같은 버전끼리 돌려 요청 목록이 거짓 실패를 내지 않는지 먼저 볼 수 있음
@@ -633,7 +634,7 @@ go vet -tags 'hurl integration' ./...
 go vet -tags kind ./...
 golangci-lint run --build-tags hurl,integration,kind ./...
 go test -race ./...
-go test -race -tags integration ./rundb/... ./demo/... ./rollback/...   # Docker 필요. CI `check` job도 실행
+go test -race -tags integration ./rundb/... ./demo/... ./rollback/... ./cmd/deploycheck/...   # Docker 필요. CI `check` job도 실행
 go test -race -v -tags 'hurl integration' -run TestHurlIsolation ./isolate/...   # Hurl 8.1.0과 Docker. CI `hurl` job도 실행
 go test -race -tags hurl ./run/... ./mutate/... ./report/...   # Hurl 8.1.0 필요. CI `hurl` job도 실행
 go test -race -v -tags kind ./job/...             # kind 클러스터 필요. CI `kind` job도 실행
@@ -749,7 +750,7 @@ deploycheck summarize --notes out/notes.json --response <응답 JSON> \
 - `deploycheck handle`: 규칙, 추출, 처리기는 단위 테스트로, 명령은 가짜 GitHub·Kubernetes API 서버로 확인함. 실제 GitHub에는 파일 읽기(`version_unchanged`, `removed`, 읽지 못하는 저장소의 거부)만 확인함. bot-runtime의 코드로 만든 `task.v1`을 읽는 것도 단위 테스트로 확인함. 실제 설정 저장소 push에서 Job까지의 연결, 커밋 2048개를 넘는 실제 이벤트는 확인하지 않음(bot-runtime#38)
 - `deploycheck compare`: `httptest` 서버 셋으로 잡음·차이 구분과 상태·필드 돌연변이 14개의 실패, `delay-time`의 통과를 확인함. `request_error`의 원인 가운데 30초 상한과 상대가 보낸 TLS 경고는 오류 값으로만 확인함. 실행 파일은 데모 서비스 셋(`field-items`)에 실행해 `/total` 누락을 확인함
 - `deploycheck compare`: 실제 서비스에서 반복 3회가 잡음을 모두 찾는지, 순서가 매번 다른 배열, 세 버전이 DB를 함께 쓸 때의 쓰기 영향, TLS 대상은 확인하지 않음. `localhost`, `127.0.0.1`, `::1` 외에 이름과 IP처럼 표기가 다른 같은 서버(`0.0.0.0`, `127.0.0.2`, 호스트 이름의 별칭 포함)는 주소 검사가 알아내지 못함. 버전 확인(`version_mismatch`)은 하지 않음
-- `deploycheck rollback-check`: 판정 규칙과 실패 처리는 가짜 대상 프로그램으로, 명령은 가짜 실행기로 확인함. 태그 `integration` 테스트가 Postgres 18.7과 데모 버전으로 결함 4개의 `fail`, 정상 변경 4개의 `pass`, 같은 버전끼리 11번의 거짓 실패 0을 확인함([측정](docs/measurements/rollback-check.md)). 명령을 실제 Postgres에 이어 실행해 보지는 않음
+- `deploycheck rollback-check`: 판정 규칙과 실패 처리는 가짜 대상 프로그램으로, 명령은 가짜 실행기로 확인함. 태그 `integration` 테스트가 Postgres 18.7과 데모 버전으로 결함 4개의 `fail`, 정상 변경 4개의 `pass`, 같은 버전끼리 11번의 거짓 실패 0을 확인함([측정](docs/measurements/rollback-check.md)). 빌드한 실행 파일을 같은 Postgres와 데모에 이어 `pass`, `fail`, 같은 버전, `store_unsupported` 네 경우의 종료 코드, 출력, `rollback.json`, span, 남은 DB를 확인함. 비밀번호 인증과 TLS 접속은 확인하지 않음
 - `deploycheck rollback-check`: 캐시와 큐, 공개 앱의 실제 버전 쌍, 두 버전의 동시 요청, 앱 계정의 권한이 테이블 소유자보다 좁은 환경은 확인하지 않음. 새 테이블에 `GRANT`를 빠뜨린 이전도 통과함. 프로그램이 알리는 버전과 `--old-version`, `--target-version`을 대조하지 않음
 - `deploycheck rollback-check`: 요청 목록이 읽지 않는 값은 알 수 없음. 옛 버전의 프로그램이 이전 뒤 첫 요청에서만 실패해도(준비된 문장의 결과 형식이 바뀐 경우 등) `fail`
 - 로그 종류 비교: `httptest`로 감싼 데모 서비스 셋에서 로그 5종을 하나씩 빼면 그 종류가 `missing`이고 같은 버전 셋은 차이 0건임을 확인함. 실행 파일 확인은 데모 서비스 셋(`DEMO_DROP_LOG=order_created`)에서 함
